@@ -1,0 +1,229 @@
+namespace bloodchess;
+
+priv struct AttackTables {
+    knights: [u64; 64],
+    kings: [u64; 64],
+    pawns: [[u64; 64]; 2],
+    rays: [[u64; 64]; 8],
+}
+
+priv fn on_board(file: i64, rank: i64) -> bool {
+    0 <= file && file < 8 && 0 <= rank && rank < 8
+}
+
+priv fn coordinate_bit(file: i64, rank: i64) -> u64 {
+    if on_board(file, rank) { bit((rank * 8 + file).to_u64()) } else { 0 }
+}
+
+priv fn attack_tables() -> AttackTables {
+    let tables = AttackTables {
+        knights: [0u64; 64],
+        kings: [0u64; 64],
+        pawns: [[0u64; 64]; 2],
+        rays: [[0u64; 64]; 8],
+    }
+    let knights: [(i64, i64); 8] = [
+        (1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2),
+    ]
+    // Even indices travel toward higher bits. The first four directions are orthogonal.
+    let directions: [(i64, i64); 8] = [
+        (0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (-1, 1), (1, -1),
+    ]
+    for square in 0u64..64u64 {
+        let file = (square % 8).to_i64()
+        let rank = (square / 8).to_i64()
+        for offset in knights {
+            tables.knights[square] |= coordinate_bit(file + offset.0, rank + offset.1)
+        }
+        tables.pawns[WHITE][square] = coordinate_bit(file - 1, rank + 1) | coordinate_bit(file + 1, rank + 1)
+        tables.pawns[BLACK][square] = coordinate_bit(file - 1, rank - 1) | coordinate_bit(file + 1, rank - 1)
+        for direction in 0u64..8u64 {
+            let (dx, dy) = directions[direction]
+            let next_file = file + dx
+            let next_rank = rank + dy
+            tables.kings[square] |= coordinate_bit(next_file, next_rank)
+            while on_board(next_file, next_rank) {
+                tables.rays[direction][square] |= bit((next_rank * 8 + next_file).to_u64())
+                next_file += dx
+                next_rank += dy
+            }
+        }
+    }
+    tables
+}
+
+// Both scans take a nonzero bitboard.
+priv fn first_square(mask: u64) -> u64 {
+    let remaining = mask
+    let square: u64 = 0
+    if (remaining & 0xFFFF_FFFF) == 0 { remaining >>= 32; square += 32 }
+    if (remaining & 0xFFFF) == 0 { remaining >>= 16; square += 16 }
+    if (remaining & 0xFF) == 0 { remaining >>= 8; square += 8 }
+    if (remaining & 0xF) == 0 { remaining >>= 4; square += 4 }
+    if (remaining & 3) == 0 { remaining >>= 2; square += 2 }
+    if (remaining & 1) == 0 { square += 1 }
+    square
+}
+
+priv fn last_square(mask: u64) -> u64 {
+    let remaining = mask
+    let square: u64 = 0
+    if remaining >> 32 != 0 { remaining >>= 32; square += 32 }
+    if remaining >> 16 != 0 { remaining >>= 16; square += 16 }
+    if remaining >> 8 != 0 { remaining >>= 8; square += 8 }
+    if remaining >> 4 != 0 { remaining >>= 4; square += 4 }
+    if remaining >> 2 != 0 { remaining >>= 2; square += 2 }
+    if remaining >> 1 != 0 { square += 1 }
+    square
+}
+
+priv fn slider_attacks(tables: AttackTables, square: u64, occupied: u64, first: u64, end: u64) -> u64 {
+    let attacks: u64 = 0
+    for direction in first..end {
+        let ray = tables.rays[direction][square]
+        let blockers = ray & occupied
+        if blockers == 0 {
+            attacks |= ray
+        } else {
+            let nearest = if direction % 2 == 0 { first_square(blockers) } else { last_square(blockers) }
+            attacks |= ray ^ tables.rays[direction][nearest]
+        }
+    }
+    attacks
+}
+
+priv fn attacked(position: Position, tables: AttackTables, square: u64, enemy: u64, occupied: u64) -> bool {
+    let base = piece_index(enemy, PAWN)
+    if (tables.pawns[enemy ^ 1][square] & position.pieces[base + PAWN]) != 0 { return true }
+    if (tables.knights[square] & position.pieces[base + KNIGHT]) != 0 { return true }
+    if (tables.kings[square] & position.pieces[base + KING]) != 0 { return true }
+    let queens = position.pieces[base + QUEEN]
+    let orthogonal = position.pieces[base + ROOK] | queens
+    let diagonal = position.pieces[base + BISHOP] | queens
+    (orthogonal != 0 && (slider_attacks(tables, square, occupied, 0, 4) & orthogonal) != 0)
+        || (diagonal != 0 && (slider_attacks(tables, square, occupied, 4, 8) & diagonal) != 0)
+}
+
+priv fn in_check(position: Position, tables: AttackTables, color: u64) -> bool {
+    let king = position.pieces[piece_index(color, KING)]
+    attacked(position, tables, first_square(king), color ^ 1, all_occupied(position))
+}
+
+priv fn add_pawn_move(mut moves: Vec<u32>, source: u64, destination: u64) {
+    if destination < 8 || destination >= 56 {
+        for promotion in KNIGHT..=QUEEN {
+            moves.push(encode_move(source, destination, PAWN, promotion))
+        }
+    } else {
+        moves.push(encode_move(source, destination, PAWN, ORDINARY))
+    }
+}
+
+priv fn add_pawn_moves(mut moves: Vec<u32>, position: Position, tables: AttackTables, occupied: u64) {
+    let color = position.turn
+    let enemy = color ^ 1
+    let enemy_pieces = position.occupancy[enemy] & ~position.pieces[piece_index(enemy, KING)]
+    let step: i64 = if color == WHITE { 8 } else { -8 }
+    let home_rank = if color == WHITE { 1 } else { 6 }
+    let pawns = position.pieces[piece_index(color, PAWN)]
+    while pawns != 0 {
+        let source = first_square(pawns)
+        pawns &= pawns - 1
+        let one = (source.to_i64() + step).to_u64()
+        if (occupied & bit(one)) == 0 {
+            add_pawn_move(mut moves, source, one)
+            if source / 8 == home_rank {
+                let two = (one.to_i64() + step).to_u64()
+                if (occupied & bit(two)) == 0 { moves.push(encode_move(source, two, PAWN, ORDINARY)) }
+            }
+        }
+        let attacks = tables.pawns[color][source]
+        let captures = attacks & enemy_pieces
+        while captures != 0 {
+            let destination = first_square(captures)
+            captures &= captures - 1
+            add_pawn_move(mut moves, source, destination)
+        }
+        if position.ep != NO_SQUARE && (attacks & bit(position.ep)) != 0 {
+            moves.push(encode_move(source, position.ep, PAWN, EN_PASSANT))
+        }
+    }
+}
+
+priv fn add_castles(mut moves: Vec<u32>, position: Position, tables: AttackTables, occupied: u64) {
+    let color = position.turn
+    let rights = (position.castling >> (2 * color)) & 3
+    if rights == 0 { return }
+    let home = if color == WHITE { 0 } else { 56 }
+    let source = home + 4
+    if attacked(position, tables, source, color ^ 1, occupied) { return }
+
+    // Removing the king from e1/e8 matters when testing the transit square.
+    let transit_occupancy = occupied ^ bit(source)
+    if (rights & 1) != 0 && (occupied & (0x60u64 << home)) == 0 {
+        if !attacked(position, tables, home + 5, color ^ 1, transit_occupancy) {
+            moves.push(encode_move(source, home + 6, KING, CASTLE))
+        }
+    }
+    if (rights & 2) != 0 && (occupied & (0x0Eu64 << home)) == 0 {
+        if !attacked(position, tables, home + 3, color ^ 1, transit_occupancy) {
+            moves.push(encode_move(source, home + 2, KING, CASTLE))
+        }
+    }
+}
+
+priv fn pseudo_moves(position: Position, tables: AttackTables) -> Vec<u32> {
+    let moves = Vec.new<u32>()
+    let color = position.turn
+    let enemy_king = position.pieces[piece_index(color ^ 1, KING)]
+    let available = ~(position.occupancy[color] | enemy_king)
+    let occupied = all_occupied(position)
+    add_pawn_moves(mut moves, position, tables, occupied)
+    for kind in KNIGHT..=KING {
+        let pieces = position.pieces[piece_index(color, kind)]
+        while pieces != 0 {
+            let source = first_square(pieces)
+            pieces &= pieces - 1
+            let attacks = match kind {
+                KNIGHT => tables.knights[source],
+                BISHOP => slider_attacks(tables, source, occupied, 4, 8),
+                ROOK => slider_attacks(tables, source, occupied, 0, 4),
+                QUEEN => slider_attacks(tables, source, occupied, 0, 8),
+                _ => tables.kings[source],
+            }
+            let targets = attacks & available
+            while targets != 0 {
+                let destination = first_square(targets)
+                targets &= targets - 1
+                moves.push(encode_move(source, destination, kind, ORDINARY))
+            }
+        }
+    }
+    add_castles(mut moves, position, tables, occupied)
+    moves
+}
+
+priv fn legal_moves(mut position: Position, tables: AttackTables) -> Vec<u32> {
+    let legal = Vec.new<u32>()
+    let color = position.turn
+    for mv in pseudo_moves(position, tables) {
+        let undo = make_move(mut position, mv)
+        if !in_check(position, tables, color) { legal.push(mv) }
+        unmake_move(mut position, undo)
+    }
+    legal
+}
+
+priv fn perft(mut position: Position, tables: AttackTables, depth: u64) -> u64 {
+    if depth == 0 { return 1 }
+    let color = position.turn
+    let nodes: u64 = 0
+    for mv in pseudo_moves(position, tables) {
+        let undo = make_move(mut position, mv)
+        if !in_check(position, tables, color) {
+            if depth == 1 { nodes += 1 } else { nodes += perft(mut position, tables, depth - 1) }
+        }
+        unmake_move(mut position, undo)
+    }
+    nodes
+}

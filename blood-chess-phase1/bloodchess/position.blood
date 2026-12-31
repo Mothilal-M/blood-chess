@@ -1,0 +1,198 @@
+namespace bloodchess;
+
+priv const WHITE: u64 = 0
+priv const BLACK: u64 = 1
+priv const PAWN: u64 = 0
+priv const KNIGHT: u64 = 1
+priv const BISHOP: u64 = 2
+priv const ROOK: u64 = 3
+priv const QUEEN: u64 = 4
+priv const KING: u64 = 5
+priv const NO_PIECE: u64 = 12
+priv const NO_SQUARE: u64 = 64
+
+priv const WHITE_SHORT: u64 = 1
+priv const WHITE_LONG: u64 = 2
+priv const BLACK_SHORT: u64 = 4
+priv const BLACK_LONG: u64 = 8
+
+priv const ORDINARY: u64 = 0
+priv const EN_PASSANT: u64 = 5
+priv const CASTLE: u64 = 6
+
+// a1 is bit 0, h8 is bit 63. Piece bitboards are indexed by color, then kind.
+@derive(Copy)
+priv struct Position {
+    pieces: [u64; 12],
+    occupancy: [u64; 2],
+    turn: u64,
+    castling: u64,
+    ep: u64,
+    halfmove: u64,
+    fullmove: u64,
+}
+
+// The packed move uses six bits per square, then three each for the moving
+// piece kind and the special move. Promotion specials are KNIGHT through QUEEN.
+priv fn encode_move(from_sq: u64, to_sq: u64, kind: u64, special: u64) -> u32 {
+    (from_sq | (to_sq << 6) | (kind << 12) | (special << 15)).to_u32()
+}
+
+priv fn move_from(mv: u32) -> u64 { mv.to_u64() & 63 }
+priv fn move_to(mv: u32) -> u64 { (mv.to_u64() >> 6) & 63 }
+priv fn move_kind(mv: u32) -> u64 { (mv.to_u64() >> 12) & 7 }
+priv fn move_special(mv: u32) -> u64 { (mv.to_u64() >> 15) & 7 }
+
+@derive(Copy)
+priv struct Undo {
+    mv: u32,
+    captured: u64,
+    castling: u64,
+    ep: u64,
+    halfmove: u64,
+    fullmove: u64,
+}
+
+priv fn empty_position() -> Position {
+    Position {
+        pieces: [0u64; 12],
+        occupancy: [0u64; 2],
+        turn: WHITE,
+        castling: 0,
+        ep: NO_SQUARE,
+        halfmove: 0,
+        fullmove: 1,
+    }
+}
+
+priv fn bit(square: u64) -> u64 { 1u64 << square }
+priv fn piece_index(color: u64, kind: u64) -> u64 { color * 6 + kind }
+priv fn all_occupied(position: Position) -> u64 {
+    position.occupancy[WHITE] | position.occupancy[BLACK]
+}
+
+priv fn toggle_piece(mut position: Position, piece: u64, squares: u64) {
+    position.pieces[piece] ^= squares
+    position.occupancy[piece / 6] ^= squares
+}
+
+priv fn piece_at(position: Position, square: u64, color: u64) -> u64 {
+    let mask = bit(square)
+    if (position.occupancy[color] & mask) == 0 { return NO_PIECE }
+    let base = piece_index(color, PAWN)
+    for piece in base..base + 6 {
+        if (position.pieces[piece] & mask) != 0 { return piece }
+    }
+    NO_PIECE
+}
+
+priv fn rook_castling_right(square: u64) -> u64 {
+    match square {
+        0 => WHITE_LONG,
+        7 => WHITE_SHORT,
+        56 => BLACK_LONG,
+        63 => BLACK_SHORT,
+        _ => 0,
+    }
+}
+
+priv fn ep_capture_square(destination: u64, color: u64) -> u64 {
+    if color == WHITE { destination - 8 } else { destination + 8 }
+}
+
+priv fn castle_rook_squares(destination: u64) -> u64 {
+    if destination % 8 == 6 {
+        bit(destination + 1) | bit(destination - 1)
+    } else {
+        bit(destination - 2) | bit(destination + 1)
+    }
+}
+
+priv fn promoted_kind(kind: u64, special: u64) -> u64 {
+    if KNIGHT <= special && special <= QUEEN { special } else { kind }
+}
+
+// The caller supplies a generated pseudo-legal move, then checks king safety.
+priv fn make_move(mut position: Position, mv: u32) -> Undo {
+    let color = position.turn
+    let enemy = color ^ 1
+    let source = move_from(mv)
+    let destination = move_to(mv)
+    let kind = move_kind(mv)
+    let special = move_special(mv)
+    let capture_square = if special == EN_PASSANT { ep_capture_square(destination, color) } else { destination }
+    let captured = piece_at(position, capture_square, enemy)
+    let undo = Undo {
+        mv: mv,
+        captured: captured,
+        castling: position.castling,
+        ep: position.ep,
+        halfmove: position.halfmove,
+        fullmove: position.fullmove,
+    }
+
+    if captured != NO_PIECE {
+        toggle_piece(mut position, captured, bit(capture_square))
+        if captured % 6 == ROOK { position.castling &= ~rook_castling_right(capture_square) }
+    }
+
+    let placed = promoted_kind(kind, special)
+    if placed == kind {
+        toggle_piece(mut position, piece_index(color, kind), bit(source) | bit(destination))
+    } else {
+        toggle_piece(mut position, piece_index(color, kind), bit(source))
+        toggle_piece(mut position, piece_index(color, placed), bit(destination))
+    }
+    if special == CASTLE {
+        toggle_piece(mut position, piece_index(color, ROOK), castle_rook_squares(destination))
+    }
+
+    if kind == KING {
+        position.castling &= ~(3u64 << (color * 2))
+    }
+    if kind == ROOK { position.castling &= ~rook_castling_right(source) }
+
+    position.ep = NO_SQUARE
+    let new_ep_rank = if color == WHITE { 3 } else { 4 }
+    let old_pawn_rank = if color == WHITE { 1 } else { 6 }
+    if kind == PAWN && source / 8 == old_pawn_rank && destination / 8 == new_ep_rank {
+        position.ep = (source + destination) / 2
+    }
+
+    if kind == PAWN || captured != NO_PIECE {
+        position.halfmove = 0
+    } else {
+        if position.halfmove < 0xFFFF_FFFF_FFFF_FFFF { position.halfmove += 1 }
+    }
+    if color == BLACK && position.fullmove < 0xFFFF_FFFF_FFFF_FFFF { position.fullmove += 1 }
+    position.turn = enemy
+    undo
+}
+
+priv fn unmake_move(mut position: Position, undo: Undo) {
+    let color = position.turn ^ 1
+    let source = move_from(undo.mv)
+    let destination = move_to(undo.mv)
+    let kind = move_kind(undo.mv)
+    let special = move_special(undo.mv)
+    let placed = promoted_kind(kind, special)
+
+    if special == CASTLE {
+        toggle_piece(mut position, piece_index(color, ROOK), castle_rook_squares(destination))
+    }
+    if placed == kind {
+        toggle_piece(mut position, piece_index(color, kind), bit(source) | bit(destination))
+    } else {
+        toggle_piece(mut position, piece_index(color, placed), bit(destination))
+        toggle_piece(mut position, piece_index(color, kind), bit(source))
+    }
+    if undo.captured != NO_PIECE {
+        let capture_square = if special == EN_PASSANT { ep_capture_square(destination, color) } else { destination }
+        toggle_piece(mut position, undo.captured, bit(capture_square))
+    }
+    position.turn = color
+    position.castling = undo.castling
+    position.ep = undo.ep
+    position.halfmove = undo.halfmove
+    position.fullmove = undo.fullmove
+}

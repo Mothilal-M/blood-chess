@@ -1,0 +1,7 @@
+namespace bloodchess.engine;
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        bloodchess.run_playable(false)
+    }
+}

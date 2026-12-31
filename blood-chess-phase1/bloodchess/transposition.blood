@@ -1,0 +1,114 @@
+namespace bloodchess;
+
+priv const TT_EMPTY: u8 = 0
+priv const TT_EXACT: u8 = 1
+priv const TT_LOWER: u8 = 2
+priv const TT_UPPER: u8 = 3
+priv const DEFAULT_HASH_MIB: u64 = 16
+priv const MAX_HASH_MIB: u64 = 128
+
+// 32 bytes per slot on the native target. Score bounds also require the same
+// reversible history and halfmove clock. Other histories can use the stored move.
+@derive(Copy)
+priv struct TTEntry {
+    board_key: u64 = 0,
+    reversible_key: u64 = 0,
+    score: i32 = 0,
+    mv: u32 = 0,
+    depth: u8 = 0,
+    halfmove: u8 = 0,
+    bound: u8 = TT_EMPTY,
+    generation: u8 = 0,
+}
+
+priv struct TranspositionTable {
+    entries: Vec<TTEntry>,
+    generation: u8,
+    probes: u64,
+    hits: u64,
+    cutoffs: u64,
+}
+
+priv fn transposition_table(mib: u64) -> TranspositionTable {
+    let slots: u64 = 0
+    if mib != 0 {
+        let budget = mib * 32_768
+        slots = 1
+        while slots * 2 <= budget { slots *= 2 }
+    }
+    let entries = Vec.with_capacity<TTEntry>(slots)
+    for _ in 0u64..slots { entries.push(TTEntry {}) }
+    TranspositionTable { entries: entries, generation: 0, probes: 0, hits: 0, cutoffs: 0 }
+}
+
+priv fn tt_start(mut table: TranspositionTable) {
+    if table.generation == 255 {
+        for i in 0u64..table.entries.len() { let _ = try table.entries.set(i, TTEntry {}) }
+        table.generation = 0
+    }
+    table.generation += 1
+    table.probes = 0
+    table.hits = 0
+    table.cutoffs = 0
+}
+
+priv fn tt_bucket(table: TranspositionTable, key: u64) -> u64 {
+    key & (table.entries.len() - 1)
+}
+
+priv fn tt_probe(mut table: TranspositionTable, key: u64) -> TTEntry {
+    if table.entries.len() == 0 { return TTEntry {} }
+    table.probes += 1
+    let entry = table.entries[tt_bucket(table, key)]
+    if entry.bound == TT_EMPTY || entry.board_key != key { return TTEntry {} }
+    table.hits += 1
+    entry
+}
+
+priv fn from_tt_score(score: i64, ply: u64) -> i64 {
+    if score >= MATE_BAND { return score - ply.to_i64() }
+    if score <= -MATE_BAND { return score + ply.to_i64() }
+    score
+}
+
+priv fn to_tt_score(score: i64, ply: u64) -> i64 {
+    if score >= MATE_BAND { return score + ply.to_i64() }
+    if score <= -MATE_BAND { return score - ply.to_i64() }
+    score
+}
+
+priv fn tt_cutoff(mut table: TranspositionTable, entry: TTEntry, key: SearchKey,
+    halfmove: u64, depth: u64, ply: u64, alpha: i64, beta: i64) -> Option<i64> {
+    if entry.bound == TT_EMPTY || entry.depth.to_u64() < depth
+        || entry.reversible_key != key.reversible || entry.halfmove.to_u64() != halfmove {
+        return .None
+    }
+    let score = from_tt_score(entry.score.to_i64(), ply)
+    if entry.bound == TT_EXACT || (entry.bound == TT_LOWER && score >= beta)
+        || (entry.bound == TT_UPPER && score <= alpha) {
+        table.cutoffs += 1
+        return .Some(score)
+    }
+    .None
+}
+
+priv fn tt_store(mut table: TranspositionTable, key: SearchKey, halfmove: u64, depth: u64,
+    ply: u64, score: i64, bound: u8, mv: u32) {
+    if table.entries.len() == 0 { return }
+    let i = tt_bucket(table, key.board)
+    let old = table.entries[i]
+    if old.bound != TT_EMPTY && old.generation == table.generation && old.depth.to_u64() > depth {
+        return
+    }
+    let entry = TTEntry {
+        board_key: key.board,
+        reversible_key: key.reversible,
+        score: to_tt_score(score, ply).to_i32(),
+        mv: mv,
+        depth: depth.to_u8(),
+        halfmove: halfmove.to_u8(),
+        bound: bound,
+        generation: table.generation,
+    }
+    let _ = try table.entries.set(i, entry)
+}

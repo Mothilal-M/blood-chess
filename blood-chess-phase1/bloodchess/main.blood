@@ -1,0 +1,138 @@
+namespace bloodchess;
+
+priv struct Game {
+    position: Position,
+    history: Vec<Undo>,
+    repetition: Vec<RepetitionPosition>,
+}
+
+priv fn new_game(position: Position) -> Game {
+    Game {
+        position: position,
+        history: Vec.new<Undo>(),
+        repetition: Vec.new<RepetitionPosition>(),
+    }
+}
+
+priv fn undo_game(mut game: Game) {
+    let previous = try { Option.Some(game.history.pop()?) } catch { _ => .None }
+    if previous is .Some(undo) {
+        unmake_move(mut game.position, undo)
+        game.repetition.truncate(game.history.len())
+    }
+}
+
+priv fn play(mut game: Game, tables: AttackTables, text: str) -> bool {
+    for mv in legal_moves(mut game.position, tables) {
+        if text == move_name(mv) {
+            game.repetition.push(repetition_position(game.position, tables))
+            let undo = make_move(mut game.position, mv)
+            game.history.push(undo)
+            return true
+        }
+    }
+    false
+}
+
+priv fn load_game(tokens: Vec<str>, tables: AttackTables) -> Option<Game> {
+    if tokens.len() < 2 { return .None }
+    let position = start_position()
+    let next: u64 = 2
+    if tokens[1] == "fen" {
+        let .Some(parsed) = read_fen(tokens, 2) else { return .None }
+        position = parsed
+        next = 8
+    } else {
+        if tokens[1] != "startpos" { return .None }
+    }
+    let game = new_game(position)
+    if next == tokens.len() { return .Some(game) }
+    if tokens[next] != "moves" { return .None }
+    for i in next + 1..tokens.len() {
+        if !play(mut game, tables, tokens[i]) { return .None }
+    }
+    .Some(game)
+}
+
+priv fn write_line(line: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("$line\n")?
+}
+
+priv fn divide(mut position: Position, tables: AttackTables, depth: u64) -> u64
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if depth == 0 { return 1 }
+    let total: u64 = 0
+    for mv in legal_moves(mut position, tables) {
+        let undo = make_move(mut position, mv)
+        let nodes = perft(mut position, tables, depth - 1)
+        unmake_move(mut position, undo)
+        write_line("${move_name(mv)}: $nodes")?
+        total += nodes
+    }
+    total
+}
+
+priv fn show_status(mut position: Position, tables: AttackTables)
+    needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let check = in_check(position, tables, position.turn)
+    let moves = legal_moves(mut position, tables)
+    let status = if moves.len() == 0 {
+        if check { "checkmate" } else { "stalemate" }
+    } else {
+        if check { "check" } else { "ongoing" }
+    }
+    write_line("Status: $status")?
+}
+
+priv fn session() needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let input = std.io.StdinLineReader.new(std.io.Options.bounded(65_536))
+    let tables = attack_tables()
+    let game = new_game(start_position())
+    while std.io.StdinLineReader.next_line(mut input)? is .Some(raw) {
+        let tokens = std.text.split_whitespace(raw)
+        if tokens.len() == 0 { continue }
+        let command = tokens[0]
+        if command == "quit" { return }
+        if command == "uci" { write_line("id name Blood Chess Phase 1\nuciok")? }
+        if command == "isready" { write_line("readyok")? }
+        if command == "ucinewgame" { game = new_game(start_position()) }
+        if command == "position" {
+            if load_game(tokens, tables) is .Some(loaded) {
+                game = loaded
+            } else {
+                write_line("info string invalid position or illegal move")?
+            }
+        }
+        if command == "d" { write_line("Fen: ${write_fen(game.position)}")? }
+        if command == "status" { show_status(mut game.position, tables)? }
+        if command == "play" {
+            if tokens.len() != 2 || !play(mut game, tables, tokens[1]) { write_line("info string illegal move")? }
+        }
+        if command == "undo" {
+            undo_game(mut game)
+        }
+        if command == "go" && tokens.len() == 3 && (tokens[1] == "perft" || tokens[1] == "divide") {
+            if parse_clock(tokens[2]) is .Some(depth) {
+                let nodes = if tokens[1] == "divide" {
+                    divide(mut game.position, tables, depth)?
+                } else {
+                    perft(mut game.position, tables, depth)
+                }
+                write_line("Nodes searched: $nodes")?
+            } else {
+                write_line("info string invalid perft depth")?
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host } {
+        try {
+            session()?
+            0u8
+        } catch {
+            _ => 1u8
+        }
+    }
+}

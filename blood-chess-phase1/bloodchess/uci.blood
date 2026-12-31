@@ -1,0 +1,300 @@
+namespace bloodchess;
+
+priv struct GoRequest {
+    limits: SearchLimits,
+    moves: Vec<u32>,
+}
+
+priv fn go_keyword(token: str) -> bool {
+    token == "searchmoves" || token == "ponder" || token == "infinite"
+        || token == "wtime" || token == "btime" || token == "winc" || token == "binc"
+        || token == "movestogo" || token == "depth" || token == "nodes" || token == "mate"
+        || token == "movetime"
+}
+
+priv fn clock_limits(remaining_ms: u64, increment_ms: u64, moves_to_go: u64, fullmove: u64) -> (u64, u64) {
+    let remaining = min_u64(remaining_ms, 604_800_000)
+    let overhead = min_u64(remaining, min_u64(25, 2 + remaining / 8))
+    let available = remaining - overhead
+    if available == 0 { return (0, 0) }
+
+    // With a known control, the clock is replenished after moves_to_go.
+    // Otherwise, keep part of the remaining bank for the end of the game.
+    let bank = if moves_to_go == 0 { available - available / 8 } else { available }
+    let horizon = if moves_to_go == 0 {
+        30 - min_u64(fullmove, 36) / 3
+    } else {
+        moves_to_go
+    }
+    let increment_credit = min_u64(increment_ms, bank) * 3 / 4
+    let soft = min_u64(bank, 1 + bank / horizon + increment_credit)
+    let hard = min_u64(bank, soft + soft / 2)
+    (soft, hard)
+}
+
+priv fn parse_go(tokens: Vec<str>, position: Position, tables: AttackTables) -> Option<GoRequest> {
+    let limits = SearchLimits {}
+    let clock: [u64; 2] = [UNLIMITED; 2]
+    let increment: [u64; 2] = [0u64; 2]
+    let moves_to_go: u64 = 0
+    let use_movetime = false
+    let explicit_limit = false
+    let requested = Vec.new<str>()
+    let board = position
+    let all_legal = legal_moves(mut board, tables)
+    let i: u64 = 1
+    while i < tokens.len() {
+        let option = tokens[i]
+        i += 1
+        if option == "infinite" {
+            limits.infinite = true
+            continue
+        }
+        if option == "ponder" {
+            limits.ponder = true
+            continue
+        }
+        if option == "searchmoves" {
+            let start = i
+            while i < tokens.len() && !go_keyword(tokens[i]) {
+                requested.push(tokens[i].clone())
+                i += 1
+            }
+            if i == start { return .None }
+            continue
+        }
+        if !go_keyword(option) || i == tokens.len() { return .None }
+        let .Some(value) = parse_clock(tokens[i]) else { return .None }
+        i += 1
+        if option == "depth" {
+            if value == 0 { return .None }
+            limits.depth = min_u64(value, MAX_DEPTH)
+            explicit_limit = true
+        }
+        if option == "nodes" {
+            limits.nodes = value
+            explicit_limit = true
+        }
+        if option == "mate" {
+            if value == 0 { return .None }
+            limits.mate_moves = min_u64(value, MAX_DEPTH / 2)
+            explicit_limit = true
+        }
+        if option == "movetime" {
+            let usable = if value >= 8 { value - 2 } else { value }
+            limits.soft_ms = usable
+            limits.hard_ms = usable
+            use_movetime = true
+        }
+        if option == "wtime" { clock[WHITE] = value }
+        if option == "btime" { clock[BLACK] = value }
+        if option == "winc" { increment[WHITE] = value }
+        if option == "binc" { increment[BLACK] = value }
+        if option == "movestogo" {
+            if value == 0 { return .None }
+            moves_to_go = value
+        }
+    }
+
+    if limits.mate_moves != 0 { limits.depth = min_u64(limits.depth, limits.mate_moves * 2 - 1) }
+    if limits.infinite {
+        limits.soft_ms = UNLIMITED
+        limits.hard_ms = UNLIMITED
+    } else {
+        if !use_movetime && clock[position.turn] != UNLIMITED {
+            let (soft, hard) = clock_limits(clock[position.turn], increment[position.turn], moves_to_go, position.fullmove)
+            limits.soft_ms = soft
+            limits.hard_ms = hard
+            limits.forecast_clock = true
+        } else {
+            if !use_movetime && !explicit_limit {
+                limits.soft_ms = 250
+                limits.hard_ms = 750
+            }
+        }
+    }
+
+    if requested.len() == 0 { return .Some(GoRequest { limits: limits, moves: all_legal }) }
+    let selected = Vec.new<u32>()
+    for text in requested {
+        let found = false
+        for mv in all_legal {
+            if text == move_name(mv) {
+                if !selected.contains(mv) { selected.push(mv) }
+                found = true
+                break
+            }
+        }
+        if !found { return .None }
+    }
+    .Some(GoRequest { limits: limits, moves: selected })
+}
+
+priv fn identify(optimized: bool) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    if optimized {
+        write_line("id name Blood Chess Phase 3\nid author Blood Chess contributors")?
+        write_line("option name Hash type spin default $DEFAULT_HASH_MIB min 0 max $MAX_HASH_MIB")?
+        write_line("option name Clear Hash type button")?
+    } else {
+        write_line("id name Blood Chess Phase 2\nid author Blood Chess contributors")?
+    }
+    write_line("uciok")?
+}
+
+// Only the search worker reports bestmove. The reader cancels and joins it
+// before applying a replacement position or starting another search.
+priv fn await_search_command(mut input: std.io.StdinLineReader, hit: std.sync.Atomic<u64>, optimized: bool) -> Option<str>
+    needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    while std.io.StdinLineReader.next_line(mut input)? is .Some(raw) {
+        let tokens = std.text.split_whitespace(raw)
+        if tokens.len() == 0 { continue }
+        let command = tokens[0]
+        if command == "isready" {
+            write_line("readyok")?
+            continue
+        }
+        if command == "uci" {
+            identify(optimized)?
+            continue
+        }
+        if command == "ponderhit" {
+            let _ = hit.compare_exchange(0, std.sys.Clock.now(), .AcqRel, .Acquire)
+            continue
+        }
+        if command == "stop" { return .Some("") }
+        if command == "quit" || command == "position" || command == "ucinewgame"
+            || command == "go" || command == "play" || command == "undo"
+            || command == "status" || command == "d" || command == "setoption" {
+            return .Some(raw.clone())
+        }
+    }
+    .None
+}
+
+priv fn run_active_search(mut input: std.io.StdinLineReader, game: Game, request: GoRequest,
+    attacks: AttackTables, evaluation: EvalTables, tt: std.sync.Mutex<TranspositionTable>,
+    hashes: Zobrist, optimized: bool) -> Option<str>
+    needs { std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } {
+    scope {
+        let cancel = std.tasks.scope_token()
+        let hit = std.sync.Atomic.new<u64>(0)
+        let worker = fork {
+            tt.with { mut table =>
+                search_and_report(game.position, game.repetition, attacks, evaluation, request.limits,
+                    request.moves, cancel, hit, mut table, hashes, optimized)
+            }
+        }
+        let next = try { await_search_command(mut input, hit, optimized)? } catch { _ => .None }
+        cancel.cancel()
+        worker.join_ok()
+        next
+    }
+}
+
+priv fn report_status(game: Game, tables: AttackTables) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let board = game.position
+    let moves = legal_moves(mut board, tables)
+    let check = in_check(board, tables, board.turn)
+    let status = if moves.len() == 0 {
+        if check { "checkmate" } else { "stalemate" }
+    } else {
+        let draw = draw_reason(board, tables, game.repetition)
+        if draw is .None && check { "check" } else { draw_name(draw) }
+    }
+    write_line("Status: $status")?
+}
+
+priv fn playable_session(optimized: bool) needs { std.sys.Stdio, std.sys.Clock, std.tasks.Tasks }
+    fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let input = std.io.StdinLineReader.new(std.io.Options.bounded(65_536))
+    let attacks = attack_tables()
+    let evaluation = evaluation_tables()
+    let game = new_game(start_position())
+    let hashes = zobrist_tables()
+    let hash_mib = if optimized { DEFAULT_HASH_MIB } else { 0 }
+    let tt = std.sync.Mutex.new(transposition_table(hash_mib))
+    defer { let _ = std.sync.Mutex.into_inner(move tt) }
+    let pending: Option<str> = .None
+    while true {
+        let line = ""
+        if pending is .Some(command) {
+            line = command.clone()
+            pending = .None
+        } else {
+            if std.io.StdinLineReader.next_line(mut input)? is .Some(raw) {
+                line = raw.clone()
+            } else {
+                return
+            }
+        }
+        let tokens = std.text.split_whitespace(line)
+        if tokens.len() == 0 { continue }
+        let command = tokens[0]
+        if command == "quit" { return }
+        if command == "uci" { identify(optimized)? }
+        if command == "isready" { write_line("readyok")? }
+        if command == "register" { write_line("registration ok")? }
+        if command == "ucinewgame" {
+            game = new_game(start_position())
+            tt.with { mut table => table = transposition_table(hash_mib) }
+        }
+        if optimized && command == "setoption" && tokens.len() >= 3 && tokens[1] == "name" {
+            if tokens.len() == 5 && tokens[2] == "Hash" && tokens[3] == "value" {
+                if parse_clock(tokens[4]) is .Some(mib) && mib <= MAX_HASH_MIB {
+                    hash_mib = mib
+                    tt.with { mut table => table = transposition_table(hash_mib) }
+                }
+            }
+            if tokens.len() == 4 && tokens[2] == "Clear" && tokens[3] == "Hash" {
+                tt.with { mut table => table = transposition_table(hash_mib) }
+            }
+        }
+        if command == "position" {
+            if load_game(tokens, attacks) is .Some(loaded) {
+                game = loaded
+            } else {
+                write_line("info string invalid position or illegal move")?
+            }
+        }
+        if command == "d" { write_line("Fen: ${write_fen(game.position)}")? }
+        if command == "status" { report_status(game, attacks)? }
+        if command == "play" {
+            if tokens.len() != 2 || !play(mut game, attacks, tokens[1]) { write_line("info string illegal move")? }
+        }
+        if command == "undo" { undo_game(mut game) }
+        if command == "go" {
+            if tokens.len() >= 2 && (tokens[1] == "perft" || tokens[1] == "divide") {
+                if tokens.len() != 3 {
+                    write_line("info string invalid perft depth")?
+                    continue
+                }
+                if parse_clock(tokens[2]) is .Some(depth) {
+                    let nodes = if tokens[1] == "divide" {
+                        divide(mut game.position, attacks, depth)?
+                    } else {
+                        perft(mut game.position, attacks, depth)
+                    }
+                    write_line("Nodes searched: $nodes")?
+                } else {
+                    write_line("info string invalid perft depth")?
+                }
+            } else {
+                if parse_go(tokens, game.position, attacks) is .Some(request) {
+                    pending = run_active_search(mut input, game, request, attacks, evaluation, tt, hashes, optimized)
+                    if pending is .None { return }
+                } else {
+                    write_line("info string invalid go parameters")?
+                }
+            }
+        }
+    }
+}
+
+pub fn run_playable(optimized: bool) -> u8 needs { std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } {
+    try {
+        playable_session(optimized)?
+        0u8
+    } catch {
+        _ => 1u8
+    }
+}

@@ -1,0 +1,200 @@
+namespace bloodchess;
+
+priv const START_FEN: str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+priv const PIECE_LETTERS: str = "PNBRQKpnbrqk"
+priv const CASTLING_LETTERS: str = "KQkq"
+priv const FILE_LETTERS: str = "abcdefgh"
+
+priv fn decode_square(text: str) -> u64 {
+    if text.len() != 2 { return NO_SQUARE }
+    let file = std.text.byte(text, 0)
+    let rank = std.text.byte(text, 1)
+    if file < 97 || file > 104 || rank < 49 || rank > 56 { return NO_SQUARE }
+    (rank - 49).to_u64() * 8 + (file - 97).to_u64()
+}
+
+priv fn square_name(square: u64) -> str {
+    let file = square % 8
+    let rank = square / 8 + 1
+    "${FILE_LETTERS[file..file + 1]}$rank"
+}
+
+priv fn decode_piece(value: u8) -> u64 {
+    for piece in 0u64..12u64 {
+        if std.text.byte(PIECE_LETTERS, piece) == value { return piece }
+    }
+    NO_PIECE
+}
+
+priv fn parse_board(mut position: Position, text: str) -> bool {
+    let rank: u64 = 7
+    let file: u64 = 0
+    let previous_was_digit = false
+    for index in 0u64..text.len() {
+        let value = std.text.byte(text, index)
+        if value == 47 {
+            if rank == 0 || file != 8 { return false }
+            rank -= 1
+            file = 0
+            previous_was_digit = false
+        } else {
+            if 49 <= value && value <= 56 {
+                if previous_was_digit { return false }
+                file += (value - 48).to_u64()
+                previous_was_digit = true
+            } else {
+                let piece = decode_piece(value)
+                if file >= 8 || piece == NO_PIECE { return false }
+                if piece % 6 == PAWN && (rank == 0 || rank == 7) { return false }
+                toggle_piece(mut position, piece, bit(rank * 8 + file))
+                file += 1
+                previous_was_digit = false
+            }
+            if file > 8 { return false }
+        }
+    }
+    if rank != 0 || file != 8 { return false }
+    for color in WHITE..=BLACK {
+        let king = position.pieces[piece_index(color, KING)]
+        if king == 0 || (king & (king - 1)) != 0 { return false }
+    }
+    true
+}
+
+priv fn parse_castling(position: Position, text: str) -> Option<u64> {
+    if text == "-" { return .Some(0) }
+    if text.len() == 0 || text.len() > 4 { return .None }
+    let rights: u64 = 0
+    for index in 0u64..text.len() {
+        let value = std.text.byte(text, index)
+        let right = match value {
+            75 => WHITE_SHORT,
+            81 => WHITE_LONG,
+            107 => BLACK_SHORT,
+            113 => BLACK_LONG,
+            _ => 0,
+        }
+        if right == 0 || (rights & right) != 0 { return .None }
+        let color = if right < BLACK_SHORT { WHITE } else { BLACK }
+        let home = if color == WHITE { 0 } else { 56 }
+        let rook = if right == WHITE_SHORT || right == BLACK_SHORT { home + 7 } else { home }
+        if piece_at(position, home + 4, color) != piece_index(color, KING) { return .None }
+        if piece_at(position, rook, color) != piece_index(color, ROOK) { return .None }
+        rights |= right
+    }
+    .Some(rights)
+}
+
+priv fn parse_clock(text: str) -> Option<u64> {
+    if text.len() == 0 { return .None }
+    for index in 0u64..text.len() {
+        let digit = std.text.byte(text, index)
+        if digit < 48 || digit > 57 { return .None }
+    }
+    try { Option.Some(std.num.parse_u64(text)?) } catch { _ => .None }
+}
+
+priv fn read_fen(fields: Vec<str>, offset: u64) -> Option<Position> {
+    if fields.len() < offset + 6 { return .None }
+    let position = empty_position()
+    if !parse_board(mut position, fields[offset]) { return .None }
+    let side = fields[offset + 1]
+    if side != "w" && side != "b" { return .None }
+    position.turn = if side == "w" { WHITE } else { BLACK }
+    let .Some(rights) = parse_castling(position, fields[offset + 2]) else { return .None }
+    position.castling = rights
+    let ep = fields[offset + 3]
+    if ep != "-" {
+        let square = decode_square(ep)
+        let color = position.turn
+        let expected_rank: u64 = if color == WHITE { 5 } else { 2 }
+        if square == NO_SQUARE || square / 8 != expected_rank { return .None }
+        let origin = if color == WHITE { square + 8 } else { square - 8 }
+        if (all_occupied(position) & (bit(square) | bit(origin))) != 0 { return .None }
+        if piece_at(position, ep_capture_square(square, color), color ^ 1) != piece_index(color ^ 1, PAWN) {
+            return .None
+        }
+        position.ep = square
+    }
+    let .Some(halfmove) = parse_clock(fields[offset + 4]) else { return .None }
+    let .Some(fullmove) = parse_clock(fields[offset + 5]) else { return .None }
+    if fullmove == 0 { return .None }
+    position.halfmove = halfmove
+    position.fullmove = fullmove
+    .Some(position)
+}
+
+priv fn start_position() -> Position {
+    Position {
+        pieces: [
+            0xFF00, 0x42, 0x24, 0x81, 0x08, 0x10,
+            0x00FF_0000_0000_0000, 0x4200_0000_0000_0000, 0x2400_0000_0000_0000,
+            0x8100_0000_0000_0000, 0x0800_0000_0000_0000, 0x1000_0000_0000_0000,
+        ],
+        occupancy: [0xFFFF, 0xFFFF_0000_0000_0000],
+        turn: WHITE,
+        castling: WHITE_SHORT | WHITE_LONG | BLACK_SHORT | BLACK_LONG,
+        ep: NO_SQUARE,
+        halfmove: 0,
+        fullmove: 1,
+    }
+}
+
+priv fn write_fen(position: Position) -> str {
+    let fen = ""
+    for row in 0u64..8u64 {
+        if row != 0 { fen.push("/") }
+        let empty: u8 = 0
+        let rank = 7 - row
+        for file in 0u64..8u64 {
+            let square = rank * 8 + file
+            let color = if (position.occupancy[WHITE] & bit(square)) != 0 { WHITE } else { BLACK }
+            let piece = piece_at(position, square, color)
+            if piece == NO_PIECE {
+                empty += 1
+            } else {
+                if empty != 0 { std.text.push_byte(mut fen, 48 + empty) }
+                std.text.push_byte(mut fen, std.text.byte(PIECE_LETTERS, piece))
+                empty = 0
+            }
+        }
+        if empty != 0 { std.text.push_byte(mut fen, 48 + empty) }
+    }
+    fen.push(if position.turn == WHITE { " w " } else { " b " })
+    if position.castling == 0 {
+        fen.push("-")
+    } else {
+        for index in 0u64..4u64 {
+            if (position.castling & (1u64 << index)) != 0 {
+                std.text.push_byte(mut fen, std.text.byte(CASTLING_LETTERS, index))
+            }
+        }
+    }
+    let ep = if position.ep == NO_SQUARE { "-" } else { square_name(position.ep) }
+    fen.push(" $ep ${position.halfmove} ${position.fullmove}")
+    fen
+}
+
+priv fn move_name(mv: u32) -> str {
+    let promotion = match move_special(mv) {
+        1 => "n",
+        2 => "b",
+        3 => "r",
+        4 => "q",
+        _ => "",
+    }
+    "${square_name(move_from(mv))}${square_name(move_to(mv))}$promotion"
+}
+
+test "start position FEN and counters round trip" {
+    assert write_fen(start_position()) == START_FEN
+    let parsed = read_fen(std.text.split_whitespace(START_FEN), 0)
+    assert parsed is .Some(position) && write_fen(position) == START_FEN
+}
+
+test "start position perft and make unmake" {
+    let position = start_position()
+    let tables = attack_tables()
+    assert perft(mut position, tables, 3) == 8902
+    assert write_fen(position) == START_FEN
+}

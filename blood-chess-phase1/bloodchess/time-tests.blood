@@ -1,0 +1,25 @@
+namespace bloodchess;
+
+test "clock budgets preserve the bank and respect moves to go" {
+    let (soft, hard) = clock_limits(10_000, 100, 0, 1)
+    assert soft == 366 && hard == 549
+    let (end_soft, _) = clock_limits(10_000, 100, 0, 40)
+    assert end_soft == 560
+    let (control_soft, control_hard) = clock_limits(10_000, 100, 1, 40)
+    assert control_soft == 9_975 && control_hard == 9_975
+    let (zero_soft, zero_hard) = clock_limits(0, 100, 0, 1)
+    assert zero_soft == 0 && zero_hard == 0
+    let (low_soft, low_hard) = clock_limits(20, 1_000, 0, 1)
+    assert low_soft <= low_hard && low_hard < 20
+}
+
+test "iteration can start before the soft deadline and finish by the hard deadline" {
+    let limits = SearchLimits { soft_ms: 250, hard_ms: 375, forecast_clock: true }
+    assert forecast_iteration_ns(10_000_000, 30_000_000) == 90_000_000
+    assert forecast_iteration_ns(0, 250_000) == 1_000_000
+    assert forecast_iteration_ns(1_000_000, 10_000_000) == 50_000_000
+    assert should_continue_clock(limits, 150, 10_000_000, 30_000_000)
+    assert should_continue_clock(limits, 170, 10_000_000, 30_000_000)
+    assert !should_continue_clock(limits, 170, 15_000_000, 60_000_000)
+    assert !should_continue_clock(limits, 250, 10_000_000, 1_000_000)
+}

@@ -1,0 +1,101 @@
+namespace bloodchess;
+
+@derive(Copy)
+priv struct RepetitionPosition {
+    pieces: [u64; 12],
+    turn: u64,
+    castling: u64,
+    ep: u64,
+}
+
+priv fn repetition_position(position: Position, tables: AttackTables) -> RepetitionPosition {
+    let ep = NO_SQUARE
+    if position.ep != NO_SQUARE {
+        let color = position.turn
+        let candidates = tables.pawns[color ^ 1][position.ep] & position.pieces[piece_index(color, PAWN)]
+        // An en passant target changes repetition identity only if the capture is legal.
+        while candidates != 0 {
+            let source = first_square(candidates)
+            candidates &= candidates - 1
+            let candidate = position
+            let _ = make_move(mut candidate, encode_move(source, position.ep, PAWN, EN_PASSANT))
+            if !in_check(candidate, tables, color) {
+                ep = position.ep
+                break
+            }
+        }
+    }
+    RepetitionPosition { pieces: position.pieces, turn: position.turn, castling: position.castling, ep: ep }
+}
+
+priv fn same_repetition_position(a: RepetitionPosition, b: RepetitionPosition) -> bool {
+    if a.turn != b.turn || a.castling != b.castling || a.ep != b.ep { return false }
+    for i in 0u64..12u64 {
+        if a.pieces[i] != b.pieces[i] { return false }
+    }
+    true
+}
+
+priv fn repetition_count(position: Position, tables: AttackTables, history: Vec<RepetitionPosition>) -> u64 {
+    let current = repetition_position(position, tables)
+    let last = history.len()
+    let distance: u64 = 2
+    let count: u64 = 1
+    while distance <= last && distance <= position.halfmove {
+        if same_repetition_position(current, history[last - distance]) {
+            count += 1
+            if count == 5 { return count }
+        }
+        distance += 2
+    }
+    count
+}
+
+priv fn insufficient_material(position: Position) -> bool {
+    let white = piece_index(WHITE, PAWN)
+    let black = piece_index(BLACK, PAWN)
+    let heavy = position.pieces[white + PAWN] | position.pieces[black + PAWN]
+        | position.pieces[white + ROOK] | position.pieces[black + ROOK]
+        | position.pieces[white + QUEEN] | position.pieces[black + QUEEN]
+    if heavy != 0 { return false }
+    let knights = position.pieces[white + KNIGHT] | position.pieces[black + KNIGHT]
+    let bishops = position.pieces[white + BISHOP] | position.pieces[black + BISHOP]
+    let minors = knights | bishops
+    if minors == 0 || (minors & (minors - 1)) == 0 { return true }
+    let light: u64 = 0x55AA_55AA_55AA_55AA
+    knights == 0 && ((bishops & light) == 0 || (bishops & ~light) == 0)
+}
+
+priv enum Draw {
+    None,
+    Insufficient,
+    Threefold,
+    Fivefold,
+    FiftyMoves,
+    SeventyFiveMoves,
+}
+
+priv fn draw_reason(position: Position, tables: AttackTables, history: Vec<RepetitionPosition>) -> Draw {
+    if insufficient_material(position) { return .Insufficient }
+    if position.halfmove >= 150 { return .SeventyFiveMoves }
+    let repetitions = if position.halfmove >= 8 && history.len() >= 8 {
+        repetition_count(position, tables, history)
+    } else {
+        1
+    }
+    if repetitions >= 5 { return .Fivefold }
+    if position.halfmove >= 100 { return .FiftyMoves }
+    if repetitions >= 3 { return .Threefold }
+    .None
+}
+
+priv fn draw_name(reason: Draw) -> str {
+    match reason {
+        .None => "ongoing",
+        .Insufficient => "draw insufficient material",
+        .Threefold => "draw threefold repetition (claimable)",
+        .Fivefold => "draw fivefold repetition",
+        .FiftyMoves => "draw fifty-move rule (claimable)",
+        .SeventyFiveMoves => "draw seventy-five-move rule",
+    }
+}

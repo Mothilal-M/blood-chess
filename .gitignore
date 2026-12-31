@@ -1,0 +1,5 @@
+/toolchain-downloads/
+**/build/
+**/__pycache__/
+/config.json
+/*.zip

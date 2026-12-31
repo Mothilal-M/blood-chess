@@ -1,0 +1,14 @@
+1Qk5/p1pb2pp/2pb4/7P/P1P3P1/3P3K/5q2/8 b - - id "Italian, Blood white: Rustic mate in two"; dm 2; bm Kxb8; hmvc 3; fmvn 26;
+7R/3p4/3PP1k1/1b2Q2p/qb6/6K1/7P/1N6 w - - id "Italian, Blood black: Rustic mate in two"; dm 2; bm Rg8+; hmvc 7; fmvn 40;
+8/pp5k/8/1P6/1P4K1/7p/3q3P/4q3 b - - id "Sicilian, Blood white: Rustic mate in two"; dm 2; bm Qe4+; hmvc 1; fmvn 44;
+7Q/8/3p4/3P2k1/4B3/5p2/3K2P1/8 w - - id "Sicilian, Blood black: Rustic mate in two"; dm 2; bm g3; hmvc 0; fmvn 60;
+Q5R1/7k/8/5p2/5p2/2B4p/1P3PP1/7K w - - id "Queen's Gambit, Blood black: Rustic mate in two"; dm 2; bm Rg7+ Rh8+; hmvc 2; fmvn 38;
+8/2k1B2R/6R1/1p3p1p/2p4P/8/P7/1K6 w - - id "English, Blood black: Rustic mate in two"; dm 2; bm Ba3+ Bb4+ Bc5+ Bg5+; hmvc 0; fmvn 44;
+5K2/1p6/3pk3/8/8/6q1/8/8 b - - id "English, Blood white: Rustic mate in two"; dm 2; bm Qg1 Qg2 Qg4 Qg5 b5 b6 d5; hmvc 13; fmvn 60;
+2k2r2/p1pb2pp/2p5/2b4P/P1P3P1/3P4/1q3PK1/R2QB3 w - - id "Italian, Blood white: review at move 21"; c0 "Review Rb1 (a1b1); Rustic's recorded score rose by 4.95 pawns"; hmvc 1; fmvn 21;
+r1bq2r1/2pp1B1k/p1n2p1p/1pb1p2Q/4P2N/2PP4/PP3PPP/RN3RK1 b - - id "Italian, Blood black: review at move 9"; c0 "Review Rg5 (g8g5); Rustic's recorded score rose by 1.65 pawns"; hmvc 0; fmvn 9;
+3r1r1k/pp3p1p/2n5/3Nq3/P3p1Q1/1P6/5PPP/R4RK1 w - - id "Sicilian, Blood white: review at move 18"; c0 "Review Nf4 (d5f4); Rustic's recorded score rose by 2.00 pawns"; hmvc 3; fmvn 18;
+6R1/8/3p3P/3P2b1/4Bpk1/3K4/6P1/4r3 b - - id "Sicilian, Blood black: review at move 49"; c0 "Review Re3+ (e1e3); Rustic's recorded score rose by 2.70 pawns"; hmvc 0; fmvn 49;
+1r1q1rk1/5p2/p2b1np1/P2p1b1p/Q1p5/2N1PN2/RP3PPP/3RB1K1 b - - id "Queen's Gambit, Blood black: review at move 17"; c0 "Review Rb3 (b8b3); Rustic's recorded score rose by 0.95 pawns"; hmvc 3; fmvn 17;
+1k3b1r/r4p2/1N4p1/1pp1P1Bp/p6P/8/PPK2R2/3R4 b - - id "English, Blood black: review at move 30"; c0 "Review a3 (a4a3); Rustic's recorded score rose by 2.15 pawns"; hmvc 3; fmvn 30;
+r1b1k2r/ppp2ppp/2n5/4P3/1b6/5NP1/P3PP1P/RqBK1B1R w kq - id "English, Blood white: review at move 10"; c0 "Review Rxb1 (a1b1); Rustic's recorded score rose by 1.27 pawns"; hmvc 0; fmvn 10;

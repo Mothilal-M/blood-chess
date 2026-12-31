@@ -1,0 +1,418 @@
+namespace bloodchess;
+
+priv const MATE_SCORE: i64 = 32_000
+priv const SEARCH_INFINITY: i64 = 32_001
+priv const MATE_BAND: i64 = 31_000
+priv const SEARCH_PLY: u64 = 96
+priv const MAX_DEPTH: u64 = 64
+priv const UNLIMITED: u64 = 0xFFFF_FFFF_FFFF_FFFF
+
+@derive(Copy)
+priv struct SearchLimits {
+    depth: u64 = MAX_DEPTH,
+    nodes: u64 = UNLIMITED,
+    soft_ms: u64 = UNLIMITED,
+    hard_ms: u64 = UNLIMITED,
+    forecast_clock: bool = false,
+    mate_moves: u64 = 0,
+    infinite: bool = false,
+    ponder: bool = false,
+}
+
+priv struct SearchState {
+    history: Vec<RepetitionPosition>,
+    limits: SearchLimits,
+    started: u64,
+    visited: u64,
+    aborted: bool,
+    pv: [[u32; 96]; 96],
+    pv_len: [u64; 96],
+    optimized: bool,
+    killers: [[u32; 2]; 96],
+    history_order: [[[u64; 64]; 64]; 2],
+}
+
+priv fn min_u64(a: u64, b: u64) -> u64 { if a < b { a } else { b } }
+
+priv fn active_elapsed(state: SearchState, ponder_hit: std.sync.Atomic<u64>) -> Option<u64>
+    needs { std.sys.Clock } {
+    let begin = state.started
+    if state.limits.ponder {
+        let hit = ponder_hit.load(.Acquire)
+        if hit == 0 { return .None }
+        begin = hit
+    }
+    .Some((std.sys.Clock.now() - begin) / 1_000_000)
+}
+
+priv fn time_expired(state: SearchState, ponder_hit: std.sync.Atomic<u64>, limit: u64) -> bool
+    needs { std.sys.Clock } {
+    if limit == UNLIMITED { return false }
+    if active_elapsed(state, ponder_hit) is .Some(elapsed) { return elapsed >= limit }
+    false
+}
+
+priv fn forecast_iteration_ns(previous_ns: u64, completed_ns: u64) -> u64 {
+    // Bound both samples for arithmetic. The floor keeps an unusually fast
+    // cached iteration from predicting a zero-cost next depth.
+    let last = min_u64(completed_ns, 604_800_000_000_000)
+    let previous = min_u64(previous_ns, 604_800_000_000_000)
+    let growth: u64 = if previous == 0 { 200 } else { min_u64(500, last * 100 / previous) }
+    let bounded_growth: u64 = if growth < 200 { 200 } else { growth }
+    let estimate = last * bounded_growth / 100
+    if estimate < 1_000_000 { 1_000_000 } else { estimate }
+}
+
+priv fn should_continue_clock(limits: SearchLimits, elapsed_ms: u64, previous_ns: u64, completed_ns: u64) -> bool {
+    if elapsed_ms >= limits.soft_ms { return false }
+    let left = limits.hard_ms - elapsed_ms
+    forecast_iteration_ns(previous_ns, completed_ns) <= left * 1_000_000
+}
+
+priv fn stop_requested(state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>) -> bool
+    needs { std.tasks.Tasks, std.sys.Clock } {
+    cancel.is_cancelled()
+        || state.visited >= state.limits.nodes
+        || time_expired(state, ponder_hit, state.limits.hard_ms)
+}
+
+priv fn visit(mut state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>) -> bool
+    needs { std.tasks.Tasks, std.sys.Clock } {
+    if state.visited >= state.limits.nodes
+        || (state.visited % 64 == 0 && stop_requested(state, cancel, ponder_hit)) {
+        state.aborted = true
+        return false
+    }
+    state.visited += 1
+    true
+}
+
+priv fn capture_kind(position: Position, mv: u32) -> u64 {
+    if move_special(mv) == EN_PASSANT { return PAWN }
+    let captured = piece_at(position, move_to(mv), position.turn ^ 1)
+    if captured == NO_PIECE { NO_PIECE } else { captured % 6 }
+}
+
+priv fn tactical_score(position: Position, mv: u32) -> u64 {
+    let score: u64 = 0
+    let captured = capture_kind(position, mv)
+    if captured != NO_PIECE {
+        score += 10_000 + MATERIAL[captured].to_u64() * 8 - MATERIAL[move_kind(mv)].to_u64()
+    }
+    let special = move_special(mv)
+    if KNIGHT <= special && special <= QUEEN {
+        score += 8_000 + MATERIAL[special].to_u64()
+    }
+    score
+}
+
+priv fn quiet_priority(state: SearchState, position: Position, ply: u64, mv: u32) -> u64 {
+    if mv == state.killers[ply][0] { return 11_500 }
+    if mv == state.killers[ply][1] { return 11_000 }
+    state.history_order[position.turn][move_from(mv)][move_to(mv)]
+}
+
+priv fn reward_quiet_cutoff(mut state: SearchState, position: Position, mv: u32, ply: u64, depth: u64) {
+    if !state.optimized || tactical_score(position, mv) != 0 { return }
+    if state.killers[ply][0] != mv {
+        state.killers[ply][1] = state.killers[ply][0]
+        state.killers[ply][0] = mv
+    }
+    let source = move_from(mv)
+    let target = move_to(mv)
+    let old = state.history_order[position.turn][source][target]
+    let bonus = min_u64(depth * depth * 16, 2_000)
+    state.history_order[position.turn][source][target] = old + bonus * (9_000 - old) / 9_000
+}
+
+priv fn ordered_moves(moves: Vec<u32>, position: Position, state: SearchState,
+    ply: u64, preferred: u32, tactical_only: bool) -> Vec<u64> {
+    let ordered = if tactical_only { Vec.new<u64>() } else { Vec.with_capacity<u64>(moves.len()) }
+    for mv in moves {
+        let tactical = tactical_score(position, mv)
+        if !tactical_only || tactical != 0 {
+            let priority = tactical
+            if mv == preferred {
+                priority = 50_000
+            } else {
+                if state.optimized {
+                    priority = if tactical != 0 { 12_000 + tactical } else { quiet_priority(state, position, ply, mv) }
+                }
+            }
+            ordered.push(((50_000 - priority) << 32) | mv.to_u64())
+        }
+    }
+    ordered.sort_u64()
+    ordered
+}
+
+priv fn unpack_ordered(value: u64) -> u32 { (value & 0xFFFF_FFFF).to_u32() }
+
+priv fn save_pv(mut state: SearchState, ply: u64, mv: u32) {
+    let child_len = state.pv_len[ply + 1]
+    state.pv[ply][0] = mv
+    for i in 0u64..child_len { state.pv[ply][i + 1] = state.pv[ply + 1][i] }
+    state.pv_len[ply] = child_len + 1
+}
+
+priv fn bounded_eval(position: Position, tables: EvalTables) -> i64 {
+    let score = evaluate(position, tables)
+    if score >= MATE_BAND { return MATE_BAND - 1 }
+    if score <= -MATE_BAND { return 1 - MATE_BAND }
+    score
+}
+
+priv fn quiescence(mut position: Position, attacks: AttackTables, evaluation: EvalTables,
+    mut state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>,
+    ply: u64, alpha: i64, beta: i64) -> i64 needs { std.tasks.Tasks, std.sys.Clock } {
+    state.pv_len[ply] = 0
+    if !visit(mut state, cancel, ponder_hit) { return 0 }
+    let checked = in_check(position, attacks, position.turn)
+    let moves = legal_moves(mut position, attacks)
+    if moves.len() == 0 { return if checked { ply.to_i64() - MATE_SCORE } else { 0 } }
+    if !(draw_reason(position, attacks, state.history) is .None) { return 0 }
+    if ply == SEARCH_PLY - 1 { return bounded_eval(position, evaluation) }
+    let best = if checked { -SEARCH_INFINITY } else { bounded_eval(position, evaluation) }
+    if best >= beta { return best }
+    let lower = if best > alpha { best } else { alpha }
+    let ordered = ordered_moves(moves, position, state, ply, 0, !checked)
+    if ordered.len() == 0 { return best }
+
+    let history_len = state.history.len()
+    state.history.push(repetition_position(position, attacks))
+    for item in ordered {
+        let mv = unpack_ordered(item)
+        let undo = make_move(mut position, mv)
+        let score = -quiescence(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+            ply + 1, -beta, -lower)
+        unmake_move(mut position, undo)
+        if state.aborted { break }
+        if score > best { best = score }
+        if score > lower {
+            lower = score
+            save_pv(mut state, ply, mv)
+        }
+        if lower >= beta { break }
+    }
+    state.history.truncate(history_len)
+    best
+}
+
+priv fn search_child(mut position: Position, attacks: AttackTables, evaluation: EvalTables,
+    mut state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>,
+    mut tt: TranspositionTable, hashes: Zobrist, key: SearchKey,
+    depth: u64, ply: u64, alpha: i64, beta: i64, has_first_score: bool, reduce: bool) -> i64
+    needs { std.tasks.Tasks, std.sys.Clock } {
+    if reduce {
+        // At a null-window node, only an improvement needs full depth.
+        let score = -negamax(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+            mut tt, hashes, key, depth - 1, ply, -beta, -alpha)
+        if state.aborted || score <= alpha { return score }
+    }
+    if state.optimized && has_first_score && alpha + 1 < beta {
+        // A null-window search can reject this move or prove a cutoff. An
+        // improvement inside the full window needs a new score and PV.
+        let score = -negamax(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+            mut tt, hashes, key, depth, ply, -alpha - 1, -alpha)
+        if state.aborted || score <= alpha || score >= beta { return score }
+    }
+    -negamax(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+        mut tt, hashes, key, depth, ply, -beta, -alpha)
+}
+
+priv fn negamax(mut position: Position, attacks: AttackTables, evaluation: EvalTables,
+    mut state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>,
+    mut tt: TranspositionTable, hashes: Zobrist, key: SearchKey,
+    depth: u64, ply: u64, alpha: i64, beta: i64) -> i64 needs { std.tasks.Tasks, std.sys.Clock } {
+    if depth == 0 || ply == SEARCH_PLY - 1 {
+        return quiescence(mut position, attacks, evaluation, mut state, cancel, ponder_hit, ply, alpha, beta)
+    }
+    state.pv_len[ply] = 0
+    if !visit(mut state, cancel, ponder_hit) { return 0 }
+    // Checkmate takes precedence over draw rules. Successful TT probes were
+    // stored only for nonterminal nodes with the same history and clock.
+    let draw = draw_reason(position, attacks, state.history)
+    let entry = tt_probe(mut tt, key.board)
+    if draw is .None {
+        if tt_cutoff(mut tt, entry, key, position.halfmove, depth, ply, alpha, beta) is .Some(score) {
+            return score
+        }
+    }
+    let moves = legal_moves(mut position, attacks)
+    if moves.len() == 0 {
+        return if in_check(position, attacks, position.turn) { ply.to_i64() - MATE_SCORE } else { 0 }
+    }
+    if !(draw is .None) { return 0 }
+
+    let best = -SEARCH_INFINITY
+    let best_move: u32 = 0
+    let lower = alpha
+    let history_len = state.history.len()
+    let hash_enabled = tt.entries.len() != 0
+    let allow_reduction = state.optimized && state.limits.mate_moves == 0 && depth >= 3
+        && alpha + 1 == beta && alpha > -MATE_BAND && beta < MATE_BAND
+        && !in_check(position, attacks, position.turn)
+    let searched: u64 = 0
+    state.history.push(repetition_position(position, attacks))
+    for item in ordered_moves(moves, position, state, ply, entry.mv, false) {
+        let mv = unpack_ordered(item)
+        let late_quiet = allow_reduction && searched >= 4 && tactical_score(position, mv) == 0
+        let undo = make_move(mut position, mv)
+        let reduce = late_quiet && !in_check(position, attacks, position.turn)
+        let child_key = if hash_enabled && depth > 1 { next_key(hashes, position, undo, key) } else { key }
+        let score = search_child(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+            mut tt, hashes, child_key, depth - 1, ply + 1, lower, beta, best_move != 0, reduce)
+        unmake_move(mut position, undo)
+        if state.aborted { break }
+        searched += 1
+        if score > best {
+            best = score
+            best_move = mv
+        }
+        if score > lower {
+            lower = score
+            save_pv(mut state, ply, mv)
+        }
+        if lower >= beta {
+            reward_quiet_cutoff(mut state, position, mv, ply, depth)
+            break
+        }
+    }
+    state.history.truncate(history_len)
+    if !state.aborted && hash_enabled {
+        let bound = if best >= beta { TT_LOWER } else { if best <= alpha { TT_UPPER } else { TT_EXACT } }
+        tt_store(mut tt, key, position.halfmove, depth, ply, best, bound, best_move)
+    }
+    best
+}
+
+priv fn search_root(mut position: Position, moves: Vec<u32>, attacks: AttackTables, evaluation: EvalTables,
+    mut state: SearchState, cancel: std.tasks.CancelToken, ponder_hit: std.sync.Atomic<u64>,
+    mut tt: TranspositionTable, hashes: Zobrist, key: SearchKey,
+    depth: u64, preferred: u32) -> i64 needs { std.tasks.Tasks, std.sys.Clock } {
+    state.pv_len[0] = 0
+    let best = -SEARCH_INFINITY
+    let history_len = state.history.len()
+    let hash_enabled = tt.entries.len() != 0
+    state.history.push(repetition_position(position, attacks))
+    for item in ordered_moves(moves, position, state, 0, preferred, false) {
+        if stop_requested(state, cancel, ponder_hit) {
+            state.aborted = true
+            break
+        }
+        let mv = unpack_ordered(item)
+        let undo = make_move(mut position, mv)
+        let child_key = if hash_enabled && depth > 1 { next_key(hashes, position, undo, key) } else { key }
+        let score = search_child(mut position, attacks, evaluation, mut state, cancel, ponder_hit,
+            mut tt, hashes, child_key, depth - 1, 1, best, SEARCH_INFINITY, best != -SEARCH_INFINITY, false)
+        unmake_move(mut position, undo)
+        if state.aborted { break }
+        if score > best {
+            best = score
+            save_pv(mut state, 0, mv)
+        }
+    }
+    state.history.truncate(history_len)
+    best
+}
+
+priv fn score_text(score: i64) -> str {
+    if absolute(score) >= MATE_BAND {
+        let moves = (MATE_SCORE - absolute(score) + 1) / 2
+        let signed_moves = if score < 0 { -moves } else { moves }
+        return "mate $signed_moves"
+    }
+    "cp $score"
+}
+
+priv fn report_iteration(state: SearchState, depth: u64, score: i64)
+    needs { std.sys.Stdio, std.sys.Clock } {
+    let elapsed = (std.sys.Clock.now() - state.started) / 1_000_000
+    let variation = ""
+    for i in 0u64..state.pv_len[0] { variation.push(" ${move_name(state.pv[0][i])}") }
+    let line = "info depth $depth score ${score_text(score)} nodes ${state.visited} time $elapsed"
+    if variation.len() != 0 { line.push(" pv$variation") }
+    let _ = try write_line(line)
+}
+
+priv fn sleep_until_released(limits: SearchLimits, cancel: std.tasks.CancelToken, hit: std.sync.Atomic<u64>)
+    needs { std.tasks.Tasks } {
+    if limits.infinite {
+        cancel.wait()
+    } else {
+        while limits.ponder && hit.load(.Acquire) == 0 && !cancel.is_cancelled() {
+            let _ = cancel.wait_timeout(2_000_000)
+        }
+    }
+}
+
+priv fn search_and_report(position: Position, history: Vec<RepetitionPosition>, attacks: AttackTables,
+    evaluation: EvalTables, limits: SearchLimits, moves: Vec<u32>, cancel: std.tasks.CancelToken,
+    ponder_hit: std.sync.Atomic<u64>, mut tt: TranspositionTable, hashes: Zobrist, optimized: bool)
+    needs { std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } {
+    let state = SearchState {
+        history: history.clone(),
+        limits: limits,
+        started: std.sys.Clock.now(),
+        visited: 0,
+        aborted: false,
+        pv: [[0u32; 96]; 96],
+        pv_len: [0u64; 96],
+        optimized: optimized,
+        killers: [[0u32; 2]; 96],
+        history_order: [[[0u64; 64]; 64]; 2],
+    }
+    let board = position
+    tt_start(mut tt)
+    let key = if tt.entries.len() != 0 {
+        root_key(hashes, position, history)
+    } else {
+        SearchKey { board: 0, reversible: 0 }
+    }
+    if moves.len() == 0 {
+        let checked = in_check(board, attacks, board.turn)
+        let score: i64 = if checked { -MATE_SCORE } else { 0 }
+        report_iteration(state, 0, score)
+        sleep_until_released(limits, cancel, ponder_hit)
+        let _ = try write_line("bestmove 0000")
+        return
+    }
+
+    let best = moves[0]
+    let cached = tt_probe(mut tt, key.board)
+    if cached.mv != 0 && moves.contains(cached.mv) { best = cached.mv }
+    let draw = draw_reason(board, attacks, state.history)
+    let last_reported: u64 = 0
+    if draw is .None {
+        let previous_ns: u64 = 0
+        for depth in 1u64..=limits.depth {
+            let started_ns = if limits.forecast_clock { std.sys.Clock.now() } else { 0 }
+            let score = search_root(mut board, moves, attacks, evaluation, mut state, cancel, ponder_hit,
+                mut tt, hashes, key, depth, best)
+            if state.aborted { break }
+            let elapsed_ns = if limits.forecast_clock { std.sys.Clock.now() - started_ns } else { 0 }
+            best = state.pv[0][0]
+            report_iteration(state, depth, score)
+            last_reported = state.visited
+            if absolute(score) >= MATE_BAND || time_expired(state, ponder_hit, limits.soft_ms) { break }
+            if limits.forecast_clock && active_elapsed(state, ponder_hit) is .Some(elapsed_ms) {
+                if !should_continue_clock(limits, elapsed_ms, previous_ns, elapsed_ns) { break }
+            }
+            previous_ns = elapsed_ns
+        }
+    } else {
+        state.pv[0][0] = best
+        state.pv_len[0] = 1
+        report_iteration(state, 0, 0)
+        let _ = try write_line("info string ${draw_name(draw)}")
+    }
+    if state.visited != last_reported {
+        let elapsed = (std.sys.Clock.now() - state.started) / 1_000_000
+        let _ = try write_line("info nodes ${state.visited} time $elapsed")
+    }
+    sleep_until_released(limits, cancel, ponder_hit)
+    if optimized {
+        let _ = try write_line("info string tt probes ${tt.probes} hits ${tt.hits} cutoffs ${tt.cutoffs}")
+    }
+    let _ = try write_line("bestmove ${move_name(best)}")
+}

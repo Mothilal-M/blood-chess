@@ -1,0 +1,104 @@
+namespace bloodchess;
+
+priv struct Zobrist {
+    piece: [[u64; 64]; 12],
+    rights: [u64; 16],
+    ep_file: [u64; 8],
+    black: u64,
+}
+
+// A fixed xorshift stream makes board keys reproducible across builds.
+priv fn next_zobrist(mut seed: u64) -> u64 {
+    seed ^= seed << 13
+    seed ^= seed >> 7
+    seed ^= seed << 17
+    seed
+}
+
+priv fn zobrist_tables() -> Zobrist {
+    let seed: u64 = 0xA206_8A16_33A9_0FE1
+    let keys = Zobrist { piece: [[0u64; 64]; 12], rights: [0u64; 16], ep_file: [0u64; 8], black: 0 }
+    for piece in 0u64..12u64 {
+        for square in 0u64..64u64 { keys.piece[piece][square] = next_zobrist(mut seed) }
+    }
+    for rights in 0u64..16u64 { keys.rights[rights] = next_zobrist(mut seed) }
+    for file in 0u64..8u64 { keys.ep_file[file] = next_zobrist(mut seed) }
+    keys.black = next_zobrist(mut seed)
+    keys
+}
+
+priv fn ep_zobrist(keys: Zobrist, square: u64) -> u64 {
+    if square == NO_SQUARE { 0 } else { keys.ep_file[square % 8] }
+}
+
+priv fn position_zobrist(keys: Zobrist, pieces: [u64; 12], side: u64, rights: u64, ep: u64) -> u64 {
+    let hash = keys.rights[rights] ^ ep_zobrist(keys, ep)
+    if side == BLACK { hash ^= keys.black }
+    for piece in 0u64..12u64 {
+        let occupied = pieces[piece]
+        while occupied != 0 {
+            hash ^= keys.piece[piece][first_square(occupied)]
+            occupied &= occupied - 1
+        }
+    }
+    hash
+}
+
+priv fn full_zobrist(keys: Zobrist, board: Position) -> u64 {
+    position_zobrist(keys, board.pieces, board.turn, board.castling, board.ep)
+}
+
+priv fn advance_zobrist(keys: Zobrist, board: Position, undo: Undo, old_hash: u64) -> u64 {
+    let color = board.turn ^ 1
+    let source = move_from(undo.mv)
+    let destination = move_to(undo.mv)
+    let kind = move_kind(undo.mv)
+    let special = move_special(undo.mv)
+    let hash = old_hash ^ keys.black ^ keys.rights[undo.castling] ^ keys.rights[board.castling]
+        ^ ep_zobrist(keys, undo.ep) ^ ep_zobrist(keys, board.ep)
+    hash ^= keys.piece[piece_index(color, kind)][source]
+    hash ^= keys.piece[piece_index(color, promoted_kind(kind, special))][destination]
+    if undo.captured != NO_PIECE {
+        let square = if special == EN_PASSANT { ep_capture_square(destination, color) } else { destination }
+        hash ^= keys.piece[undo.captured][square]
+    }
+    if special == CASTLE {
+        let rook = piece_index(color, ROOK)
+        let squares = castle_rook_squares(destination)
+        hash ^= keys.piece[rook][first_square(squares)] ^ keys.piece[rook][last_square(squares)]
+    }
+    hash
+}
+
+@derive(Copy)
+priv struct SearchKey {
+    board: u64,
+    reversible: u64,
+}
+
+priv fn rotate_history(history: u64, board_hash: u64) -> u64 {
+    ((history << 7) | (history >> 57)) ^ board_hash
+}
+
+priv fn root_key(keys: Zobrist, position: Position, history: Vec<RepetitionPosition>) -> SearchKey {
+    let reversible: u64 = 0
+    let start = history.len() - min_u64(position.halfmove, history.len())
+    for i in start..history.len() {
+        let previous = history[i]
+        if previous.castling != position.castling {
+            reversible = 0
+        } else {
+            let hash = position_zobrist(keys, previous.pieces, previous.turn, previous.castling, previous.ep)
+            reversible = rotate_history(reversible, hash)
+        }
+    }
+    SearchKey { board: full_zobrist(keys, position), reversible: reversible }
+}
+
+priv fn next_key(keys: Zobrist, position: Position, undo: Undo, prior: SearchKey) -> SearchKey {
+    let irreversible = position.halfmove == 0 || position.castling != undo.castling
+    SearchKey {
+        board: advance_zobrist(keys, position, undo, prior.board),
+        reversible: if irreversible { 0 } else { rotate_history(prior.reversible, prior.board) },
+    }
+}

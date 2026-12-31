@@ -1,0 +1,189 @@
+namespace phasezero;
+
+// Each color makes at most its first move from the standard starting board.
+// In that tree, only pawns and knights can move and there are no captures.
+@derive(Copy)
+priv struct Position {
+    white_pawns: u64,
+    black_pawns: u64,
+    white_knights: u64,
+    black_knights: u64,
+}
+
+@derive(Copy)
+priv struct ChessMove {
+    source: u64,
+    destination: u64,
+    pawn: bool,
+}
+
+priv const BACK_RANK_PIECES: u64 = 0xBD00_0000_0000_00BD;
+
+priv fn start_position() -> Position {
+    Position {
+        white_pawns: 0x0000_0000_0000_FF00,
+        black_pawns: 0x00FF_0000_0000_0000,
+        white_knights: 0x0000_0000_0000_0042,
+        black_knights: 0x4200_0000_0000_0000,
+    }
+}
+
+priv fn square_mask(square: u64) -> u64 {
+    1u64 << square
+}
+
+priv fn first_moves(position: Position, white: bool) -> Vec<ChessMove> {
+    let moves = Vec.new<ChessMove>()
+    let occupied = BACK_RANK_PIECES | position.white_pawns | position.black_pawns
+        | position.white_knights | position.black_knights
+    let pawns = if white { position.white_pawns } else { position.black_pawns }
+    let knights = if white { position.white_knights } else { position.black_knights }
+    let step: i64 = if white { 8 } else { -8 }
+    let home_rank: u64 = if white { 1 } else { 6 }
+    let knight_steps: [(i64, i64); 8] = [
+        (-2, -1), (-2, 1), (-1, -2), (-1, 2),
+        (1, -2), (1, 2), (2, -1), (2, 1),
+    ]
+
+    for source in 0u64..64u64 {
+        let bit = square_mask(source)
+        let rank = source / 8
+        if rank == home_rank && (pawns & bit) != 0 {
+            let one = (source.to_i64() + step).to_u64()
+            let two = (source.to_i64() + 2 * step).to_u64()
+            if (occupied & square_mask(one)) == 0 {
+                moves.push(ChessMove { source: source, destination: one, pawn: true })
+                if (occupied & square_mask(two)) == 0 {
+                    moves.push(ChessMove { source: source, destination: two, pawn: true })
+                }
+            }
+        }
+        if (knights & bit) != 0 {
+            for offset in knight_steps {
+                let (file_step, rank_step) = offset
+                let file_to = (source % 8).to_i64() + file_step
+                let rank_to = rank.to_i64() + rank_step
+                if 0 <= file_to && file_to < 8 && 0 <= rank_to && rank_to < 8 {
+                    let destination = (8 * rank_to + file_to).to_u64()
+                    if (occupied & square_mask(destination)) == 0 {
+                        moves.push(ChessMove { source: source, destination: destination, pawn: false })
+                    }
+                }
+            }
+        }
+    }
+    moves
+}
+
+priv fn play_first(position: Position, mv: ChessMove, white: bool) -> Position {
+    let changed = square_mask(mv.source) | square_mask(mv.destination)
+    let result = position
+    if white && mv.pawn { result.white_pawns ^= changed }
+    if white && !mv.pawn { result.white_knights ^= changed }
+    if !white && mv.pawn { result.black_pawns ^= changed }
+    if !white && !mv.pawn { result.black_knights ^= changed }
+    result
+}
+
+priv fn perft(position: Position, depth: u64, white: bool) -> u64 {
+    if depth == 0 { return 1 }
+    let count: u64 = 0
+    for mv in first_moves(position, white) {
+        count += perft(play_first(position, mv, white), depth - 1, !white)
+    }
+    count
+}
+
+test "start position perft through both sides' first moves" {
+    assert perft(start_position(), 0, true) == 1
+    assert perft(start_position(), 1, true) == 20
+    assert perft(start_position(), 2, true) == 400
+}
+
+priv fn move_name(mv: ChessMove) -> str {
+    let files: [str; 8] = ["a", "b", "c", "d", "e", "f", "g", "h"]
+    "${files[mv.source % 8]}${1 + mv.source / 8}${files[mv.destination % 8]}${1 + mv.destination / 8}"
+}
+
+priv fn move_score(mv: ChessMove) -> u64 {
+    let file = mv.destination % 8
+    let file_score = if file < 4 { file } else { 7 - file }
+    2 * file_score + mv.destination / 8
+}
+
+priv fn write_line(line: str) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    std.sys.Stdio.write_out("$line\n")?
+}
+
+priv fn search(position: Position, stop: std.tasks.CancelToken) -> ChessMove needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock } {
+    let roots = first_moves(position, true)
+    let best = roots[0]
+    let started = std.sys.Clock.now()
+    let nodes: u64 = 0
+    for mv in roots {
+        nodes += perft(play_first(position, mv, true), 1, false)
+        if move_score(mv) > move_score(best) { best = mv }
+    }
+    let _ = try write_line("info depth 2 nodes $nodes time ${(std.sys.Clock.now() - started) / 1_000_000} pv ${move_name(best)}")
+
+    // Reuse the small, bounded tree as a workload until the I/O thread issues stop.
+    while !stop.is_cancelled() {
+        let sample = perft(position, 2, true)
+        if sample != nodes { break }
+    }
+    best
+}
+
+priv fn wait_for_stop(mut input: std.io.StdinLineReader) -> bool
+    needs { std.sys.Stdio } fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    while std.io.StdinLineReader.next_line(mut input)? is .Some(raw) {
+        let line = raw.trim()
+        if line == "isready" { write_line("readyok")? }
+        if line == "stop" { return true }
+        if line == "quit" { return false }
+    }
+    false
+}
+
+priv fn run_search(mut input: std.io.StdinLineReader, position: Position) -> bool
+    needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError } {
+    scope {
+        let stop = std.tasks.scope_token()
+        let worker = fork { search(position, stop) }
+        let keep_session = try { wait_for_stop(mut input)? } catch { _ => false }
+        stop.cancel()
+        let best = worker.join_ok()
+        if keep_session { write_line("bestmove ${move_name(best)}")? }
+        keep_session
+    }
+}
+
+priv fn session() needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock }
+    fails { std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let input = std.io.StdinLineReader.new(std.io.Options.bounded(1024))
+    let position = start_position()
+    while std.io.StdinLineReader.next_line(mut input)? is .Some(raw) {
+        let line = raw.trim()
+        if line == "uci" {
+            write_line("id name Blood Chess Phase 0\nuciok")?
+        }
+        if line == "isready" { write_line("readyok")? }
+        if line == "position startpos" { position = start_position() }
+        if line == "go perft 0" { write_line("Nodes searched: ${perft(position, 0, true)}")? }
+        if line == "go perft 1" { write_line("Nodes searched: ${perft(position, 1, true)}")? }
+        if line == "go perft 2" { write_line("Nodes searched: ${perft(position, 2, true)}")? }
+        if line == "go infinite" && !run_search(mut input, position)? { return }
+        if line == "quit" { return }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { std.sys.Host, std.tasks.PoolTasks } {
+        try {
+            session()?
+            0u8
+        } catch {
+            _ => 1u8
+        }
+    }
+}

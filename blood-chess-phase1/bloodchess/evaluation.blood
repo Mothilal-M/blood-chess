@@ -1,0 +1,62 @@
+namespace bloodchess;
+
+priv const MATERIAL: [i64; 6] = [100, 320, 335, 500, 950, 0]
+priv const PHASE_WEIGHTS: [i64; 6] = [0, 1, 1, 2, 4, 0]
+priv const OPENING_PHASE: i64 = 24
+
+priv struct EvalTables {
+    middle: [[i64; 64]; 6],
+    endgame: [[i64; 64]; 6],
+}
+
+priv fn absolute(score: i64) -> i64 { if score < 0 { -score } else { score } }
+
+priv fn evaluation_tables() -> EvalTables {
+    let tables = EvalTables { middle: [[0i64; 64]; 6], endgame: [[0i64; 64]; 6] }
+    for square in 0u64..64u64 {
+        let file = (square % 8).to_i64()
+        let rank = (square / 8).to_i64()
+        let center = 14 - absolute(2 * file - 7) - absolute(2 * rank - 7)
+        let king_flank: i64 = if (file == 2 || file == 6) && rank == 0 { 24 } else { 0 }
+        tables.middle[PAWN][square] = MATERIAL[PAWN] + rank * 7 + center * 2
+        tables.endgame[PAWN][square] = MATERIAL[PAWN] + rank * rank * 3 + center
+        tables.middle[KNIGHT][square] = MATERIAL[KNIGHT] + center * 6 - 35
+        tables.endgame[KNIGHT][square] = MATERIAL[KNIGHT] + center * 4 - 24
+        tables.middle[BISHOP][square] = MATERIAL[BISHOP] + center * 3 + rank * 2 - 20
+        tables.endgame[BISHOP][square] = MATERIAL[BISHOP] + center * 3 - 15
+        tables.middle[ROOK][square] = MATERIAL[ROOK] + rank * 3 + (if rank == 6 { 16 } else { 0 })
+        tables.endgame[ROOK][square] = MATERIAL[ROOK] + center + rank * 2
+        tables.middle[QUEEN][square] = MATERIAL[QUEEN] + center - rank * 2
+        tables.endgame[QUEEN][square] = MATERIAL[QUEEN] + center * 3
+        tables.middle[KING][square] = king_flank - center * 4 - rank * 8
+        tables.endgame[KING][square] = center * 6 - 36
+    }
+    tables
+}
+
+priv fn evaluate(position: Position, tables: EvalTables) -> i64 {
+    let middle: i64 = 0
+    let endgame: i64 = 0
+    let phase: i64 = 0
+    for color in WHITE..=BLACK {
+        let sign: i64 = if color == WHITE { 1 } else { -1 }
+        let mirror: u64 = if color == WHITE { 0 } else { 56 }
+        for kind in PAWN..=KING {
+            let pieces = position.pieces[piece_index(color, kind)]
+            if kind == BISHOP && pieces != 0 && (pieces & (pieces - 1)) != 0 {
+                middle += 25 * sign
+                endgame += 38 * sign
+            }
+            while pieces != 0 {
+                let square = first_square(pieces) ^ mirror
+                pieces &= pieces - 1
+                middle += tables.middle[kind][square] * sign
+                endgame += tables.endgame[kind][square] * sign
+                phase += PHASE_WEIGHTS[kind]
+            }
+        }
+    }
+    if phase > OPENING_PHASE { phase = OPENING_PHASE }
+    let white_score = (middle * phase + endgame * (OPENING_PHASE - phase)) / OPENING_PHASE
+    if position.turn == WHITE { white_score } else { -white_score }
+}

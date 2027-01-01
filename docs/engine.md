@@ -25,8 +25,10 @@ The engine scores threefold repetition and fifty-move claims as draws. `status` 
 
 For timed games, the engine reserves part of the bank and uses the last two completed iterations to estimate the cost of the next depth. A hard deadline is enforced during search.
 
-## Verify
+## Build and verify
 
-From the repository root, run `.\scripts\build-windows.ps1` to build and verify the release engine. Use `-Phase 1` for the move-generation entry point or `-Phase 2` for the earlier playable entry point.
+From the repository root, run `python scripts/build.py` to build and verify the release engine for your host. Use `--blood-archive <path>` for a downloaded Blood 0.0.26 archive, `--package` for a portable archive with license notices, or `--visual-studio <path>` to select a Windows Build Tools installation. Set `BLOOD_CC` to point Blood to a custom Clang installation on Linux or macOS.
+
+The build script targets Windows x64, Linux x64, Linux ARM64, and macOS 15+ on Apple Silicon. See [Blood 0.0.26 build targets](https://github.com/anomalyco/blood/blob/v0.0.26/docs/targets.md) for compiler limits. The [Native builds workflow](https://github.com/Mothilal-M/blood-chess/actions/workflows/native-builds.yml) runs each target on a native runner and uploads the package after verification. The Windows-specific runner also accepts `-Phase 1` for the move-generation entry point and `-Phase 2` for the earlier playable entry point.
 
 The Python tests compare legal moves, divide counts, and make/unmake behavior against [python-chess](https://python-chess.readthedocs.io/). They also check UCI timing, draw handling, transposition-table behavior, and seven confirmed mate-in-two fixtures. The other positions in the [tactical fixture file](../tests/fixtures/rustic-tactics.epd) are review positions for future experiments.

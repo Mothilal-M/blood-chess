@@ -9,7 +9,7 @@ from time import monotonic
 
 import chess
 
-from .verify import verify_differential, verify_history, verify_pe, verify_perft
+from .verify import verify_binary, verify_differential, verify_history, verify_perft
 
 
 IDENTITY = ("id name Blood Chess Phase 2", "id author Blood Chess contributors", "uciok")
@@ -329,7 +329,7 @@ def main():
     args = parser.parse_args()
     executable = args.engine.resolve(strict=True)
     identity = PHASE3_IDENTITY if args.phase == 3 else IDENTITY
-    verify_pe(executable)
+    verify_binary(executable)
     verify_perft(executable)
     verify_differential(executable, identity)
     verify_history(executable)

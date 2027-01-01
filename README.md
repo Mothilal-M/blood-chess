@@ -1,6 +1,10 @@
 # Blood Chess
 
+![Blood Chess wordmark beside a crimson glass chess knight](docs/images/blood-chess-hero.jpg)
+
 Blood Chess is a single-threaded UCI chess engine written in [Blood](https://github.com/anomalyco/blood). The first release targets Windows x64.
+
+**[Download v0.1.0 for Windows x64](https://github.com/Mothilal-M/blood-chess/releases/download/v0.1.0/blood-chess-v0.1.0-windows-x64.zip)** · [Release notes](https://github.com/Mothilal-M/blood-chess/releases/tag/v0.1.0)
 
 ## Play
 
@@ -37,6 +41,13 @@ Blood Chess uses iterative deepening, alpha-beta negamax, quiescence, Zobrist ha
 At `10+0.1`, the LMR build scored **43/64** against the previous PVS build and **21/64** against Rustic Alpha 3.0.0. Both Fastchess matches used 32 openings with colors reversed for each pair. These are match scores at one time control.
 
 See the [engine notes](blood-chess-phase1/README.md) for UCI commands, test details, and benchmark instructions.
+
+## Artwork
+
+<p>
+  <img src="docs/images/crimson-pawn.jpg" width="49%" alt="A crimson glass pawn on a black and stone chessboard">
+  <img src="docs/images/crimson-rook.jpg" width="49%" alt="A crimson glass rook and ivory king on a dark chessboard">
+</p>
 
 ## License
 

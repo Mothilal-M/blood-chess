@@ -71,7 +71,7 @@ def main():
     report = {
         "engine": str(executable), "sha256": hashlib.sha256(executable.read_bytes()).hexdigest(),
         "cpu": describe_cpu(), "os": platform.platform(),
-        "compiler": "Blood 0.0.26, Clang/LLD 19.1.5", "build": "Windows x64 release",
+        "compiler": "Blood 0.0.26", "build": f"{platform.system()} {platform.machine()} release",
         "threads": 1, "hash_mib": args.hash, "runs": args.runs,
         "cache": "UCI new game before every sample", "perft": {}, "search": {}, "latency": {},
     }

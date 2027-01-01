@@ -1,8 +1,9 @@
-"""Verify the Windows x64 engine against published perft and python-chess."""
+"""Verify a native engine against published perft and python-chess."""
 
 import argparse
 from importlib.metadata import version
 from pathlib import Path
+import platform
 import random
 import re
 import struct
@@ -51,15 +52,31 @@ MOVE_LINE = re.compile(r"([a-h][1-8][a-h][1-8][nbrq]?): ([0-9]+)")
 NODE_LINE = "Nodes searched: "
 
 
-def verify_pe(executable):
+def verify_binary(executable):
+    system = platform.system()
+    machine = platform.machine().lower()
     with executable.open("rb") as stream:
         header = stream.read(64)
-        assert header[:2] == b"MZ", "Expected a Windows executable"
-        stream.seek(struct.unpack_from("<I", header, 0x3C)[0])
-        pe = stream.read(26)
-        assert pe[:6] == b"PE\0\0\x64\x86", "Expected a Windows x64 PE executable"
-        assert struct.unpack_from("<H", pe, 24)[0] == 0x20B, "Expected PE32+"
-    print("Windows x64 PE executable verified")
+        assert len(header) == 64, "Incomplete executable header"
+        if system == "Windows":
+            assert header[:2] == b"MZ", "Expected a Windows executable"
+            stream.seek(struct.unpack_from("<I", header, 0x3C)[0])
+            pe = stream.read(26)
+            assert pe[:6] == b"PE\0\0\x64\x86", "Expected a Windows x64 PE executable"
+            assert struct.unpack_from("<H", pe, 24)[0] == 0x20B, "Expected PE32+"
+        elif system == "Linux":
+            assert header[:6] == b"\x7fELF\x02\x01", "Expected a little-endian ELF64 executable"
+            kind, cpu = struct.unpack_from("<HH", header, 16)
+            assert kind in (2, 3), "Expected an ELF executable or position-independent executable"
+            expected_cpu = {"x86_64": 62, "aarch64": 183, "arm64": 183}.get(machine)
+            assert cpu == expected_cpu, f"ELF CPU {cpu} does not match {machine}"
+        elif system == "Darwin":
+            assert header[:4] == b"\xcf\xfa\xed\xfe", "Expected a 64-bit Mach-O executable"
+            cpu, _, kind = struct.unpack_from("<III", header, 4)
+            assert machine == "arm64" and cpu == 0x0100000C and kind == 2, "Expected an Apple Silicon executable"
+        else:
+            raise ValueError(f"Unsupported test platform: {system} {machine}")
+    print(f"Native executable verified for {system} {machine}")
 
 
 def run_engine(executable, commands, timeout=120):
@@ -217,7 +234,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", type=Path)
     executable = parser.parse_args().engine.resolve(strict=True)
-    verify_pe(executable)
+    verify_binary(executable)
     verify_perft(executable)
     verify_differential(executable)
     verify_history(executable)

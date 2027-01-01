@@ -4,7 +4,7 @@
 
 **A fast, compact, open-source chess engine written in [Blood](https://github.com/anomalyco/blood).**
 
-The Windows x64 executable fits in **497 KiB**. Add it to a UCI-compatible chess GUI and play a game.
+Build the same UCI engine for Windows, Linux, or Apple Silicon. The v0.1.0 Windows x64 executable fits in **497 KiB**.
 
 **[Download v0.1.0 for Windows x64](https://github.com/Mothilal-M/blood-chess/releases/download/v0.1.0/blood-chess-v0.1.0-windows-x64.zip)** · [Release notes](https://github.com/Mothilal-M/blood-chess/releases/tag/v0.1.0) · [Benchmark results](benchmarks/README.md)
 
@@ -21,20 +21,26 @@ The engine uses one search thread and defaults to a 16 MiB transposition table. 
 
 ## Play
 
-1. Download and extract the Windows x64 ZIP.
-2. Add `blood-chess.exe` as a UCI engine in a GUI such as [Cute Chess](https://github.com/cutechess/cutechess).
+1. Extract the Windows release or a native package from a successful [Native builds run](https://github.com/Mothilal-M/blood-chess/actions/workflows/native-builds.yml).
+2. Add `blood-chess.exe` on Windows or `blood-chess` on Linux and macOS as a UCI engine in a GUI such as [Cute Chess](https://github.com/cutechess/cutechess).
 3. Start a human-versus-engine game and select Blood Chess.
 
 ## Build from source
 
-Use Windows x64, Python 3, and Visual Studio 2022 Build Tools with MSVC, Clang, LLD, and a Windows SDK. Place `blood-0.0.26-windows-x86_64.zip` from the [Blood 0.0.26 release](https://github.com/anomalyco/blood/releases/tag/v0.0.26) in the repository root.
+Use Python 3.12 or newer and install the native toolchain for your platform.
 
-```powershell
-python -m pip install -r .\tests\requirements.txt
-.\scripts\build-windows.ps1
+| Platform | Requirements |
+| --- | --- |
+| Windows x64 | Visual Studio 2022 Build Tools with MSVC, Clang, LLD, and a Windows SDK |
+| Linux x64 and ARM64 | Clang 16 or newer and a Linux development toolchain with glibc |
+| macOS 15+ (Apple Silicon) | Xcode Command Line Tools |
+
+```sh
+python -m pip install -r tests/requirements.txt
+python scripts/build.py
 ```
 
-The script verifies the compiler archive before extraction, builds `build\blood-chess.exe`, and runs the native, perft, and UCI checks. Use `-BloodArchive` or `-VisualStudio` to point to a different location on your machine.
+The builder downloads and verifies the matching [Blood 0.0.26 compiler](https://github.com/anomalyco/blood/releases/tag/v0.0.26), builds the executable into `build/`, and runs the native, perft, and UCI checks. Use `python3` if your shell uses that name. Add `--package` for a ZIP on Windows or tar.gz on Linux and macOS. See [build and packaging options](docs/engine.md#build-and-verify).
 
 ## Repository layout
 
@@ -43,7 +49,7 @@ The script verifies the compiler archive before extraction, builds `build\blood-
 | [engine/](engine/) | Blood source for the board, legal moves, evaluation, search, and UCI |
 | [tests/](tests/) | Perft, UCI, and tactical regression checks |
 | [benchmarks/](benchmarks/) | Benchmark runner, opening suites, and published results |
-| [scripts/](scripts/) | Windows build and match commands |
+| [scripts/](scripts/) | Native build, packaging, and Windows match commands |
 | [docs/](docs/) | [Engine and UCI reference](docs/engine.md) and artwork |
 | [examples/](examples/) | The minimal [native UCI smoke example](examples/native-uci-smoke/) |
 

@@ -40,7 +40,6 @@ def compiler_archive(filename, digest, local_archive):
     else:
         archive = DOWNLOADS / filename
         if not archive.is_file():
-            DOWNLOADS.mkdir(exist_ok=True)
             print(f"Downloading {filename}", flush=True)
             with tempfile.TemporaryDirectory(dir=DOWNLOADS) as temporary_dir:
                 pending = Path(temporary_dir) / filename
@@ -123,6 +122,8 @@ def main():
     parser.add_argument("--visual-studio", type=Path, help="Visual Studio Build Tools path on Windows")
     parser.add_argument("--package", action="store_true", help="Package the tested executable and license notices")
     args = parser.parse_args()
+    if sys.version_info < (3, 12):
+        parser.error("Python 3.12 or newer is required")
     system = platform.system()
     machine = platform.machine().lower()
     architecture = {"amd64": "x64", "x86_64": "x64", "aarch64": "arm64", "arm64": "arm64"}.get(machine)
@@ -139,6 +140,7 @@ def main():
     binary = BUILD / ("blood-chess.exe" if windows else "blood-chess")
     suffix = "zip" if windows else "tar.gz"
     try:
+        DOWNLOADS.mkdir(exist_ok=True)
         archive = None
         if args.blood_archive is not None or not compiler.is_file():
             archive = compiler_archive(f"blood-{VERSION}-{platform_asset}.{suffix}", digest, args.blood_archive)

@@ -1,0 +1,1786 @@
+{
+  "cpu": "12th Gen Intel(R) Core(TM) i3-12100",
+  "os": "Windows-11-10.0.26300-SP0",
+  "hash_mib": 16,
+  "threads_per_search": 1,
+  "runs_per_position_per_budget": 3,
+  "measurement": "Warm processes, ucinewgame before each run, alternating build order, measured one search at a time",
+  "builds": {
+    "PVS": {
+      "sha256": "8c5503b6049ffcd011b712339d925cb9b40089cd9ed56bcd888e977af242bb58"
+    },
+    "LMR": {
+      "sha256": "6e7ce5d7c3fd35dd956251c59e4f5ba44a421ffabdbf67b1688a0e99255af45e"
+    }
+  },
+  "positions": {
+    "Start": {
+      "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 60149,
+            "total_nodes": 60149,
+            "wall_ms": 80.25119994999841
+          },
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 60149,
+            "total_nodes": 60149,
+            "wall_ms": 82.82559999497607
+          },
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 60149,
+            "total_nodes": 60149,
+            "wall_ms": 88.08980003232136
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 34172,
+            "total_nodes": 34172,
+            "wall_ms": 44.46050000842661
+          },
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 34172,
+            "total_nodes": 34172,
+            "wall_ms": 45.992700033821166
+          },
+          {
+            "depth": 6,
+            "score": "cp 0",
+            "bestmove": "b1c3",
+            "nodes": 34172,
+            "total_nodes": 34172,
+            "wall_ms": 51.23869999079034
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 63360,
+              "wall_ms": 98.2130000484176
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 72960,
+              "wall_ms": 98.29439996974543
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 69888,
+              "wall_ms": 98.24140003183857
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 34172,
+              "total_nodes": 62336,
+              "wall_ms": 98.27330004191026
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 34172,
+              "total_nodes": 71680,
+              "wall_ms": 98.29530003480613
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 34172,
+              "total_nodes": 72640,
+              "wall_ms": 98.25640002964064
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 186688,
+              "wall_ms": 248.3318999875337
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 186304,
+              "wall_ms": 248.2010999810882
+            },
+            {
+              "depth": 6,
+              "score": "cp 0",
+              "bestmove": "b1c3",
+              "nodes": 60149,
+              "total_nodes": 176320,
+              "wall_ms": 248.24879999505356
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 89379,
+              "total_nodes": 174080,
+              "wall_ms": 248.32060001790524
+            },
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 89379,
+              "total_nodes": 174720,
+              "wall_ms": 248.36050003068522
+            },
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 89379,
+              "total_nodes": 168576,
+              "wall_ms": 248.2832000241615
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 292955,
+              "total_nodes": 677568,
+              "wall_ms": 998.4064000309445
+            },
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 292955,
+              "total_nodes": 687872,
+              "wall_ms": 998.298899969086
+            },
+            {
+              "depth": 7,
+              "score": "cp 24",
+              "bestmove": "b1c3",
+              "nodes": 292955,
+              "total_nodes": 694400,
+              "wall_ms": 998.2379999710247
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 8,
+              "score": "cp 2",
+              "bestmove": "b1c3",
+              "nodes": 642627,
+              "total_nodes": 683264,
+              "wall_ms": 998.2915999717079
+            },
+            {
+              "depth": 8,
+              "score": "cp 2",
+              "bestmove": "b1c3",
+              "nodes": 642627,
+              "total_nodes": 683904,
+              "wall_ms": 998.3160000410862
+            },
+            {
+              "depth": 8,
+              "score": "cp 2",
+              "bestmove": "b1c3",
+              "nodes": 642627,
+              "total_nodes": 688896,
+              "wall_ms": 998.4928999911062
+            }
+          ]
+        }
+      }
+    },
+    "Kiwipete": {
+      "fen": "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 355350,
+            "total_nodes": 355350,
+            "wall_ms": 743.1419999920763
+          },
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 355350,
+            "total_nodes": 355350,
+            "wall_ms": 733.7983000325039
+          },
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 355350,
+            "total_nodes": 355350,
+            "wall_ms": 741.798100003507
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 255396,
+            "total_nodes": 255396,
+            "wall_ms": 525.0599999562837
+          },
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 255396,
+            "total_nodes": 255396,
+            "wall_ms": 522.4310999619775
+          },
+          {
+            "depth": 5,
+            "score": "cp 0",
+            "bestmove": "d5e6",
+            "nodes": 255396,
+            "total_nodes": 255396,
+            "wall_ms": 517.7849000319839
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 3,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 38206,
+              "total_nodes": 43328,
+              "wall_ms": 98.32940000342205
+            },
+            {
+              "depth": 3,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 38206,
+              "total_nodes": 41024,
+              "wall_ms": 98.25089998776093
+            },
+            {
+              "depth": 2,
+              "score": "cp 31",
+              "bestmove": "e2a6",
+              "nodes": 21706,
+              "total_nodes": 34752,
+              "wall_ms": 98.43430004548281
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 3,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 38206,
+              "total_nodes": 43968,
+              "wall_ms": 98.29809999791905
+            },
+            {
+              "depth": 3,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 38206,
+              "total_nodes": 38272,
+              "wall_ms": 98.26860000612214
+            },
+            {
+              "depth": 3,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 38206,
+              "total_nodes": 39616,
+              "wall_ms": 98.27279997989535
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 114624,
+              "wall_ms": 248.237700026948
+            },
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 115840,
+              "wall_ms": 248.25080001028255
+            },
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 115328,
+              "wall_ms": 248.28070000512525
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 118272,
+              "wall_ms": 248.35270002949983
+            },
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 116096,
+              "wall_ms": 248.2890000101179
+            },
+            {
+              "depth": 4,
+              "score": "cp 4",
+              "bestmove": "e2a6",
+              "nodes": 75147,
+              "total_nodes": 113024,
+              "wall_ms": 248.32819995936006
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 355350,
+              "total_nodes": 470144,
+              "wall_ms": 998.2433000113815
+            },
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 355350,
+              "total_nodes": 475392,
+              "wall_ms": 998.3368000248447
+            },
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 355350,
+              "total_nodes": 459648,
+              "wall_ms": 998.2903000200167
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 255396,
+              "total_nodes": 470784,
+              "wall_ms": 998.3218000270426
+            },
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 255396,
+              "total_nodes": 476160,
+              "wall_ms": 998.2465999783017
+            },
+            {
+              "depth": 5,
+              "score": "cp 0",
+              "bestmove": "d5e6",
+              "nodes": 255396,
+              "total_nodes": 465664,
+              "wall_ms": 998.2566999970004
+            }
+          ]
+        }
+      }
+    },
+    "Rook ending": {
+      "fen": "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 67535,
+            "total_nodes": 67535,
+            "wall_ms": 52.78620001627132
+          },
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 67535,
+            "total_nodes": 67535,
+            "wall_ms": 54.74940000567585
+          },
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 67535,
+            "total_nodes": 67535,
+            "wall_ms": 61.28259998513386
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 28366,
+            "total_nodes": 28366,
+            "wall_ms": 25.28479997999966
+          },
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 28366,
+            "total_nodes": 28366,
+            "wall_ms": 22.7735000080429
+          },
+          {
+            "depth": 7,
+            "score": "cp 68",
+            "bestmove": "b4f4",
+            "nodes": 28366,
+            "total_nodes": 28366,
+            "wall_ms": 29.648800031282008
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 7,
+              "score": "cp 68",
+              "bestmove": "b4f4",
+              "nodes": 67535,
+              "total_nodes": 117568,
+              "wall_ms": 98.28510001534596
+            },
+            {
+              "depth": 7,
+              "score": "cp 68",
+              "bestmove": "b4f4",
+              "nodes": 67535,
+              "total_nodes": 130112,
+              "wall_ms": 98.26920001069084
+            },
+            {
+              "depth": 7,
+              "score": "cp 68",
+              "bestmove": "b4f4",
+              "nodes": 67535,
+              "total_nodes": 123136,
+              "wall_ms": 98.26759999850765
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 66681,
+              "total_nodes": 110592,
+              "wall_ms": 98.19600003538653
+            },
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 66681,
+              "total_nodes": 108160,
+              "wall_ms": 98.20110001601279
+            },
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 66681,
+              "total_nodes": 121024,
+              "wall_ms": 98.22579997126013
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 192490,
+              "total_nodes": 327104,
+              "wall_ms": 248.19170002592728
+            },
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 192490,
+              "total_nodes": 336128,
+              "wall_ms": 248.28870000783354
+            },
+            {
+              "depth": 8,
+              "score": "cp 73",
+              "bestmove": "b4f4",
+              "nodes": 192490,
+              "total_nodes": 323328,
+              "wall_ms": 248.23860003380105
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 9,
+              "score": "cp 74",
+              "bestmove": "b4f4",
+              "nodes": 138043,
+              "total_nodes": 312512,
+              "wall_ms": 248.318099998869
+            },
+            {
+              "depth": 9,
+              "score": "cp 74",
+              "bestmove": "b4f4",
+              "nodes": 138043,
+              "total_nodes": 318208,
+              "wall_ms": 248.324699990917
+            },
+            {
+              "depth": 9,
+              "score": "cp 74",
+              "bestmove": "b4f4",
+              "nodes": 138043,
+              "total_nodes": 312960,
+              "wall_ms": 248.26939997728914
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 9,
+              "score": "cp 76",
+              "bestmove": "b4f4",
+              "nodes": 579006,
+              "total_nodes": 1214848,
+              "wall_ms": 998.3972999616526
+            },
+            {
+              "depth": 9,
+              "score": "cp 76",
+              "bestmove": "b4f4",
+              "nodes": 579006,
+              "total_nodes": 1303616,
+              "wall_ms": 998.4078999841586
+            },
+            {
+              "depth": 9,
+              "score": "cp 76",
+              "bestmove": "b4f4",
+              "nodes": 579006,
+              "total_nodes": 1276288,
+              "wall_ms": 998.3146000304259
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 11,
+              "score": "cp 65",
+              "bestmove": "b4f4",
+              "nodes": 805577,
+              "total_nodes": 1235456,
+              "wall_ms": 998.3080999809317
+            },
+            {
+              "depth": 11,
+              "score": "cp 65",
+              "bestmove": "b4f4",
+              "nodes": 805577,
+              "total_nodes": 1281472,
+              "wall_ms": 998.3086000429466
+            },
+            {
+              "depth": 11,
+              "score": "cp 65",
+              "bestmove": "b4f4",
+              "nodes": 805577,
+              "total_nodes": 1294784,
+              "wall_ms": 998.2568999985233
+            }
+          ]
+        }
+      }
+    },
+    "Middlegame": {
+      "fen": "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "b2b4",
+            "nodes": 131366,
+            "total_nodes": 131366,
+            "wall_ms": 251.46560004213825
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "b2b4",
+            "nodes": 131366,
+            "total_nodes": 131366,
+            "wall_ms": 248.91169997863472
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "b2b4",
+            "nodes": 131366,
+            "total_nodes": 131366,
+            "wall_ms": 277.02690003206953
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp 22",
+            "bestmove": "c3d5",
+            "nodes": 73769,
+            "total_nodes": 73769,
+            "wall_ms": 141.19400002527982
+          },
+          {
+            "depth": 5,
+            "score": "cp 22",
+            "bestmove": "c3d5",
+            "nodes": 73769,
+            "total_nodes": 73769,
+            "wall_ms": 137.78560003265738
+          },
+          {
+            "depth": 5,
+            "score": "cp 22",
+            "bestmove": "c3d5",
+            "nodes": 73769,
+            "total_nodes": 73769,
+            "wall_ms": 138.36380001157522
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45111,
+              "total_nodes": 51136,
+              "wall_ms": 98.28410000773147
+            },
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45111,
+              "total_nodes": 50496,
+              "wall_ms": 98.30179996788502
+            },
+            {
+              "depth": 3,
+              "score": "cp 46",
+              "bestmove": "c3d5",
+              "nodes": 9473,
+              "total_nodes": 34368,
+              "wall_ms": 98.33399998024106
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45270,
+              "total_nodes": 50112,
+              "wall_ms": 98.1560000218451
+            },
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45270,
+              "total_nodes": 51520,
+              "wall_ms": 98.23150001466274
+            },
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45270,
+              "total_nodes": 51328,
+              "wall_ms": 98.14210003241897
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45111,
+              "total_nodes": 131328,
+              "wall_ms": 248.25060000875965
+            },
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45111,
+              "total_nodes": 130496,
+              "wall_ms": 248.21599997812882
+            },
+            {
+              "depth": 4,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 45111,
+              "total_nodes": 121024,
+              "wall_ms": 248.35509998956695
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 73769,
+              "total_nodes": 138944,
+              "wall_ms": 248.2371000223793
+            },
+            {
+              "depth": 5,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 73769,
+              "total_nodes": 138496,
+              "wall_ms": 248.27590002678335
+            },
+            {
+              "depth": 5,
+              "score": "cp 22",
+              "bestmove": "c3d5",
+              "nodes": 73769,
+              "total_nodes": 135488,
+              "wall_ms": 248.3372000278905
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "b2b4",
+              "nodes": 131366,
+              "total_nodes": 533056,
+              "wall_ms": 998.4142999746837
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "b2b4",
+              "nodes": 131366,
+              "total_nodes": 528896,
+              "wall_ms": 998.2366000185721
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "b2b4",
+              "nodes": 131366,
+              "total_nodes": 464256,
+              "wall_ms": 998.2476999866776
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp 36",
+              "bestmove": "b2b4",
+              "nodes": 378429,
+              "total_nodes": 539904,
+              "wall_ms": 998.3143999706954
+            },
+            {
+              "depth": 6,
+              "score": "cp 36",
+              "bestmove": "b2b4",
+              "nodes": 378429,
+              "total_nodes": 540480,
+              "wall_ms": 998.2916999724694
+            },
+            {
+              "depth": 6,
+              "score": "cp 36",
+              "bestmove": "b2b4",
+              "nodes": 378429,
+              "total_nodes": 503040,
+              "wall_ms": 998.3925000415184
+            }
+          ]
+        }
+      }
+    },
+    "Sicilian": {
+      "fen": "rnbqkb1r/pp2pppp/3p1n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 80964,
+            "total_nodes": 80964,
+            "wall_ms": 126.64279999444261
+          },
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 80964,
+            "total_nodes": 80964,
+            "wall_ms": 124.69520000740886
+          },
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 80964,
+            "total_nodes": 80964,
+            "wall_ms": 125.6897000130266
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 27112,
+            "total_nodes": 27112,
+            "wall_ms": 43.334499991033226
+          },
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 27112,
+            "total_nodes": 27112,
+            "wall_ms": 48.42770000686869
+          },
+          {
+            "depth": 5,
+            "score": "cp 17",
+            "bestmove": "f1b5",
+            "nodes": 27112,
+            "total_nodes": 27112,
+            "wall_ms": 43.10700000496581
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 29",
+              "bestmove": "f1b5",
+              "nodes": 11779,
+              "total_nodes": 55360,
+              "wall_ms": 98.2355999876745
+            },
+            {
+              "depth": 4,
+              "score": "cp 29",
+              "bestmove": "f1b5",
+              "nodes": 11779,
+              "total_nodes": 62912,
+              "wall_ms": 98.22819998953491
+            },
+            {
+              "depth": 4,
+              "score": "cp 29",
+              "bestmove": "f1b5",
+              "nodes": 11779,
+              "total_nodes": 55616,
+              "wall_ms": 119.64019999140874
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 51712,
+              "wall_ms": 98.23960001813248
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 59648,
+              "wall_ms": 98.28870004275814
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 48000,
+              "wall_ms": 98.20150001905859
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 80964,
+              "total_nodes": 146816,
+              "wall_ms": 248.28190001426265
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 80964,
+              "total_nodes": 151104,
+              "wall_ms": 248.20490001002327
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 80964,
+              "total_nodes": 152960,
+              "wall_ms": 248.23509994894266
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 146432,
+              "wall_ms": 248.2676000217907
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 133760,
+              "wall_ms": 248.46530001377687
+            },
+            {
+              "depth": 5,
+              "score": "cp 17",
+              "bestmove": "f1b5",
+              "nodes": 27112,
+              "total_nodes": 148288,
+              "wall_ms": 248.34019999252632
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 6,
+              "score": "cp 6",
+              "bestmove": "f1b5",
+              "nodes": 376654,
+              "total_nodes": 609536,
+              "wall_ms": 998.383299971465
+            },
+            {
+              "depth": 6,
+              "score": "cp 6",
+              "bestmove": "f1b5",
+              "nodes": 376654,
+              "total_nodes": 615296,
+              "wall_ms": 998.2365000178106
+            },
+            {
+              "depth": 6,
+              "score": "cp 6",
+              "bestmove": "f1b5",
+              "nodes": 376654,
+              "total_nodes": 616704,
+              "wall_ms": 998.307499976363
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp 6",
+              "bestmove": "f1b5",
+              "nodes": 162547,
+              "total_nodes": 608128,
+              "wall_ms": 998.2856000424363
+            },
+            {
+              "depth": 6,
+              "score": "cp 6",
+              "bestmove": "f1b5",
+              "nodes": 162547,
+              "total_nodes": 605824,
+              "wall_ms": 998.3439000207
+            },
+            {
+              "depth": 7,
+              "score": "cp 8",
+              "bestmove": "b1d2",
+              "nodes": 609756,
+              "total_nodes": 615488,
+              "wall_ms": 998.2280000112951
+            }
+          ]
+        }
+      }
+    },
+    "French": {
+      "fen": "rnbqk2r/ppp1bppp/4pn2/3p2B1/3PP3/2N5/PPP2PPP/R2QKBNR w KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 92507,
+            "total_nodes": 92507,
+            "wall_ms": 161.6855999454856
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 92507,
+            "total_nodes": 92507,
+            "wall_ms": 164.4535000086762
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 92507,
+            "total_nodes": 92507,
+            "wall_ms": 164.0461000497453
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 40346,
+            "total_nodes": 40346,
+            "wall_ms": 74.072299990803
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 40346,
+            "total_nodes": 40346,
+            "wall_ms": 73.59129999531433
+          },
+          {
+            "depth": 5,
+            "score": "cp 30",
+            "bestmove": "e4e5",
+            "nodes": 40346,
+            "total_nodes": 40346,
+            "wall_ms": 70.8195999613963
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 17",
+              "bestmove": "e4e5",
+              "nodes": 19780,
+              "total_nodes": 53632,
+              "wall_ms": 98.2870000298135
+            },
+            {
+              "depth": 4,
+              "score": "cp 17",
+              "bestmove": "e4e5",
+              "nodes": 19780,
+              "total_nodes": 52032,
+              "wall_ms": 98.19779999088496
+            },
+            {
+              "depth": 4,
+              "score": "cp 17",
+              "bestmove": "e4e5",
+              "nodes": 19780,
+              "total_nodes": 52736,
+              "wall_ms": 98.21419999934733
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 52416,
+              "wall_ms": 98.28179999021813
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 55296,
+              "wall_ms": 98.2489999732934
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 54464,
+              "wall_ms": 98.22970000095665
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 92507,
+              "total_nodes": 133824,
+              "wall_ms": 248.29710001358762
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 92507,
+              "total_nodes": 131200,
+              "wall_ms": 248.32140002399683
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 92507,
+              "total_nodes": 136512,
+              "wall_ms": 248.42100002570078
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 129024,
+              "wall_ms": 248.42680001165718
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 134784,
+              "wall_ms": 248.24159999843687
+            },
+            {
+              "depth": 5,
+              "score": "cp 30",
+              "bestmove": "e4e5",
+              "nodes": 40346,
+              "total_nodes": 137664,
+              "wall_ms": 248.31350002205
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 473508,
+              "total_nodes": 508608,
+              "wall_ms": 998.5331000061706
+            },
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 473508,
+              "total_nodes": 504896,
+              "wall_ms": 998.3864999958314
+            },
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 473508,
+              "total_nodes": 536512,
+              "wall_ms": 998.2246999861673
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 178546,
+              "total_nodes": 543744,
+              "wall_ms": 998.3848999836482
+            },
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 178546,
+              "total_nodes": 523776,
+              "wall_ms": 998.350500012748
+            },
+            {
+              "depth": 6,
+              "score": "cp 11",
+              "bestmove": "e4e5",
+              "nodes": 178546,
+              "total_nodes": 535232,
+              "wall_ms": 998.2894000131637
+            }
+          ]
+        }
+      }
+    },
+    "King's Indian": {
+      "fen": "rnbqk2r/ppp1ppbp/3p1np1/8/2PPP3/2N5/PP3PPP/R1BQKBNR w KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 94237,
+            "total_nodes": 94237,
+            "wall_ms": 161.34669998427853
+          },
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 94237,
+            "total_nodes": 94237,
+            "wall_ms": 161.66480001993477
+          },
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 94237,
+            "total_nodes": 94237,
+            "wall_ms": 159.052699978929
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 48202,
+            "total_nodes": 48202,
+            "wall_ms": 85.14030004153028
+          },
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 48202,
+            "total_nodes": 48202,
+            "wall_ms": 90.25760000804439
+          },
+          {
+            "depth": 5,
+            "score": "cp 58",
+            "bestmove": "g1f3",
+            "nodes": 48202,
+            "total_nodes": 48202,
+            "wall_ms": 86.82159997988492
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 40",
+              "bestmove": "g1f3",
+              "nodes": 22091,
+              "total_nodes": 56320,
+              "wall_ms": 98.24769996339455
+            },
+            {
+              "depth": 4,
+              "score": "cp 40",
+              "bestmove": "g1f3",
+              "nodes": 22091,
+              "total_nodes": 54976,
+              "wall_ms": 98.286000022199
+            },
+            {
+              "depth": 4,
+              "score": "cp 40",
+              "bestmove": "g1f3",
+              "nodes": 22091,
+              "total_nodes": 55040,
+              "wall_ms": 98.33150001941249
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 55616,
+              "wall_ms": 98.16699998918921
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 55872,
+              "wall_ms": 98.1984999962151
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 54528,
+              "wall_ms": 98.29539997735992
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 4,
+              "score": "cp 40",
+              "bestmove": "g1f3",
+              "nodes": 22091,
+              "total_nodes": 86784,
+              "wall_ms": 249.69129997771233
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 94237,
+              "total_nodes": 141184,
+              "wall_ms": 248.2935000443831
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 94237,
+              "total_nodes": 141632,
+              "wall_ms": 248.29260003753006
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 122624,
+              "wall_ms": 248.30410000868142
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 135552,
+              "wall_ms": 248.2702000415884
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 48202,
+              "total_nodes": 139008,
+              "wall_ms": 248.23829997330904
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 94237,
+              "total_nodes": 541696,
+              "wall_ms": 998.4591999673285
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 94237,
+              "total_nodes": 537216,
+              "wall_ms": 998.3042000094429
+            },
+            {
+              "depth": 5,
+              "score": "cp 58",
+              "bestmove": "g1f3",
+              "nodes": 94237,
+              "total_nodes": 532864,
+              "wall_ms": 998.4194999560714
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp 42",
+              "bestmove": "f1d3",
+              "nodes": 285104,
+              "total_nodes": 551936,
+              "wall_ms": 998.2447999645956
+            },
+            {
+              "depth": 6,
+              "score": "cp 42",
+              "bestmove": "f1d3",
+              "nodes": 285104,
+              "total_nodes": 541888,
+              "wall_ms": 998.370099987369
+            },
+            {
+              "depth": 6,
+              "score": "cp 42",
+              "bestmove": "f1d3",
+              "nodes": 285104,
+              "total_nodes": 500352,
+              "wall_ms": 998.4157999861054
+            }
+          ]
+        }
+      }
+    },
+    "Symmetrical English": {
+      "fen": "r1bqkb1r/pp2pppp/2n2n2/2pP4/8/2N2NP1/PP1PPP1P/R1BQKB1R b KQkq - 0 1",
+      "fixed_depth": {
+        "PVS": [
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 42644,
+            "total_nodes": 42644,
+            "wall_ms": 69.8223999934271
+          },
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 42644,
+            "total_nodes": 42644,
+            "wall_ms": 71.66860002325848
+          },
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 42644,
+            "total_nodes": 42644,
+            "wall_ms": 70.225199975539
+          }
+        ],
+        "LMR": [
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 24299,
+            "total_nodes": 24299,
+            "wall_ms": 41.525700013153255
+          },
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 24299,
+            "total_nodes": 24299,
+            "wall_ms": 39.64879998238757
+          },
+          {
+            "depth": 5,
+            "score": "cp -7",
+            "bestmove": "f6d5",
+            "nodes": 24299,
+            "total_nodes": 24299,
+            "wall_ms": 39.758099999744445
+          }
+        ]
+      },
+      "fixed_time": {
+        "100": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 58240,
+              "wall_ms": 98.37840002728626
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 58624,
+              "wall_ms": 98.34490000503138
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 55744,
+              "wall_ms": 98.31420000409707
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 24299,
+              "total_nodes": 57344,
+              "wall_ms": 98.225400026422
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 24299,
+              "total_nodes": 60032,
+              "wall_ms": 98.2182000298053
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 24299,
+              "total_nodes": 57600,
+              "wall_ms": 98.30780001357198
+            }
+          ]
+        },
+        "250": {
+          "PVS": [
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 143744,
+              "wall_ms": 248.28620004700497
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 138752,
+              "wall_ms": 248.22199996560812
+            },
+            {
+              "depth": 5,
+              "score": "cp -7",
+              "bestmove": "f6d5",
+              "nodes": 42644,
+              "total_nodes": 138304,
+              "wall_ms": 248.27390001155436
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 80317,
+              "total_nodes": 146240,
+              "wall_ms": 248.33490001037717
+            },
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 80317,
+              "total_nodes": 143616,
+              "wall_ms": 248.34649998228997
+            },
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 80317,
+              "total_nodes": 148608,
+              "wall_ms": 248.33470000885427
+            }
+          ]
+        },
+        "1000": {
+          "PVS": [
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 191538,
+              "total_nodes": 569088,
+              "wall_ms": 998.3610999770463
+            },
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 191538,
+              "total_nodes": 485760,
+              "wall_ms": 998.2386999763548
+            },
+            {
+              "depth": 6,
+              "score": "cp -21",
+              "bestmove": "f6d5",
+              "nodes": 191538,
+              "total_nodes": 285760,
+              "wall_ms": 999.0299000055529
+            }
+          ],
+          "LMR": [
+            {
+              "depth": 7,
+              "score": "cp 2",
+              "bestmove": "f6d5",
+              "nodes": 295711,
+              "total_nodes": 529088,
+              "wall_ms": 998.4709999989718
+            },
+            {
+              "depth": 7,
+              "score": "cp 2",
+              "bestmove": "f6d5",
+              "nodes": 295711,
+              "total_nodes": 562112,
+              "wall_ms": 998.3228999772109
+            },
+            {
+              "depth": 7,
+              "score": "cp 2",
+              "bestmove": "f6d5",
+              "nodes": 295711,
+              "total_nodes": 485248,
+              "wall_ms": 1000.8544999873266
+            }
+          ]
+        }
+      }
+    }
+  }
+}

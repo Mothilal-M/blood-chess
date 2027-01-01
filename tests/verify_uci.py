@@ -1,4 +1,4 @@
-"""Exercise the Phase 2 Windows engine through a live UCI pipe."""
+"""Exercise the Windows engine through a live UCI pipe."""
 
 import argparse
 from pathlib import Path
@@ -9,7 +9,7 @@ from time import monotonic
 
 import chess
 
-from verify import verify_differential, verify_history, verify_pe, verify_perft
+from .verify import verify_differential, verify_history, verify_pe, verify_perft
 
 
 IDENTITY = ("id name Blood Chess Phase 2", "id author Blood Chess contributors", "uciok")
@@ -300,7 +300,7 @@ def verify_hash(executable):
 
 
 def verify_rustic_tactics(executable):
-    fixtures = Path(__file__).with_name("rustic-tactics.epd").read_text(encoding="ascii")
+    fixtures = (Path(__file__).parent / "fixtures" / "rustic-tactics.epd").read_text(encoding="ascii")
     solved = 0
     with UciProcess(executable) as engine:
         engine.ready()

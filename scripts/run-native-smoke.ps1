@@ -14,9 +14,10 @@ if ($actualHash -ne $expectedHash) {
     throw "The archive does not match the official Blood $bloodVersion Windows x64 ZIP."
 }
 
-$phaseOutput = Join-Path $PSScriptRoot 'build'
+$root = Split-Path -Parent $PSScriptRoot
+$phaseOutput = Join-Path $root 'build'
 $null = New-Item -ItemType Directory -Path $phaseOutput -Force
-$toolchainRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'toolchain-downloads'
+$toolchainRoot = Join-Path $root 'toolchain-downloads'
 $toolchain = Join-Path $toolchainRoot "blood-$bloodVersion"
 $compiler = Join-Path $toolchain 'bin\blood.exe'
 if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) {
@@ -40,7 +41,7 @@ $previousEnv = @{
     BLOOD_NO_VERDICT_CACHE = $env:BLOOD_NO_VERDICT_CACHE
     BLOOD_OBJ_CACHE = $env:BLOOD_OBJ_CACHE
 }
-Push-Location -LiteralPath $PSScriptRoot
+Push-Location -LiteralPath (Join-Path $root 'examples\native-uci-smoke')
 try {
     if ($Clang) {
         $clangPath = (Resolve-Path -LiteralPath $Clang).Path
@@ -83,7 +84,7 @@ try {
         $binaryReader.Dispose()
     }
 
-    & python (Join-Path $PSScriptRoot 'smoke.py') $binary
+    & python -B (Join-Path $root 'tests\smoke_native.py') $binary
     if ($LASTEXITCODE -ne 0) { throw 'Native UCI smoke test failed.' }
     Write-Output "Native binary: $binary"
 }

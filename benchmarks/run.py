@@ -1,7 +1,6 @@
 """Benchmark Blood Chess with reproducible UCI subprocess measurements."""
 
 import argparse
-from importlib import import_module
 import hashlib
 import json
 import math
@@ -12,9 +11,9 @@ from time import perf_counter
 
 import chess
 
-from verify import KIWIPETE
+from tests.verify import KIWIPETE
+from tests.verify_uci import UciProcess
 
-UciProcess = import_module("verify-phase2").UciProcess
 POSITIONS = (
     ("Start", chess.STARTING_FEN, 5),
     ("Kiwipete", KIWIPETE, 4),

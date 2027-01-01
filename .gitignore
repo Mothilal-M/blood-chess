@@ -1,5 +1,8 @@
+# Local toolchains and build outputs
 /toolchain-downloads/
 **/build/
-**/__pycache__/
 /config.json
 /*.zip
+
+# Python test and benchmark caches
+**/__pycache__/

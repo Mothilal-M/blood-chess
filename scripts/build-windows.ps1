@@ -2,15 +2,25 @@
 param(
     [string]$VisualStudio,
     [string]$Python = 'python',
-    [ValidateSet(1, 2, 3)][int]$Phase = 1
+    [string]$BloodArchive = (Join-Path (Split-Path -Parent $PSScriptRoot) 'blood-0.0.26-windows-x86_64.zip'),
+    [ValidateSet(1, 2, 3)][int]$Phase = 3
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $toolchainRoot = Join-Path $root 'toolchain-downloads'
-$compiler = Join-Path $toolchainRoot 'blood-0.0.26\bin\blood.exe'
+$toolchain = Join-Path $toolchainRoot 'blood-0.0.26'
+$compiler = Join-Path $toolchain 'bin\blood.exe'
 if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) {
-    throw 'Run the Phase 0 setup to extract the verified Blood 0.0.26 compiler.'
+    $archive = (Resolve-Path -LiteralPath $BloodArchive).Path
+    $expected = '99CE754484151E748BB0A02D67C5E2889C25BA56F1B1A805A28BC4D96D3F3CBB'
+    if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
+        throw 'The archive does not match the official Blood 0.0.26 Windows x64 ZIP.'
+    }
+    Expand-Archive -LiteralPath $archive -DestinationPath $toolchain -Force
+    if (!(Test-Path -LiteralPath $compiler -PathType Leaf)) {
+        throw "The archive did not yield a Blood compiler at $compiler."
+    }
 }
 $banner = & $compiler --version
 if ($LASTEXITCODE -ne 0 -or ($banner -join ' ') -notmatch '(?<![\d.])0\.0\.26(?![\d.])') {
@@ -44,7 +54,7 @@ function Set-BuildEnvironment([string]$Name, [string]$Value) {
     [Environment]::SetEnvironmentVariable($Name, $Value, 'Process')
 }
 
-Push-Location -LiteralPath $PSScriptRoot
+Push-Location -LiteralPath $root
 try {
     foreach ($entry in $vcEnvironment) {
         if ($entry -match '^(PATH|LIB|LIBPATH|INCLUDE|VCINSTALLDIR|VSINSTALLDIR|VCToolsInstallDir|VCToolsVersion|WindowsSdkDir|WindowsSDKVersion|UniversalCRTSdkDir|UCRTVersion)=(.*)$') {
@@ -58,22 +68,28 @@ try {
     Set-BuildEnvironment 'BLOOD_OBJ_CACHE' '0'
     Set-BuildEnvironment 'BLOOD_NO_VERDICT_CACHE' '1'
 
-    $build = Join-Path $PSScriptRoot 'build'
+    $build = Join-Path $root 'build'
     $null = New-Item -ItemType Directory -Path $build -Force
-    $binary = Join-Path $build "blood-chess-phase$Phase.exe"
+    $binaryName = if ($Phase -eq 3) { 'blood-chess.exe' } else { "blood-chess-phase$Phase.exe" }
+    $binary = Join-Path $build $binaryName
     $entry = switch ($Phase) {
         1 { 'bloodchess.main' }
         2 { 'bloodchess.engine.main' }
         3 { 'bloodchess.optimized.main' }
     }
-    & $compiler test --engine native
-    if ($LASTEXITCODE -ne 0) { throw 'Blood native tests failed.' }
-    & $compiler build $entry --release -o $binary
-    if ($LASTEXITCODE -ne 0) { throw 'Blood native release build failed.' }
+    Push-Location -LiteralPath (Join-Path $root 'engine')
+    try {
+        & $compiler test --engine native
+        if ($LASTEXITCODE -ne 0) { throw 'Blood native tests failed.' }
+        & $compiler build $entry --release -o $binary
+        if ($LASTEXITCODE -ne 0) { throw 'Blood native release build failed.' }
+    } finally {
+        Pop-Location
+    }
 
-    $verifier = if ($Phase -eq 1) { 'verify.py' } else { 'verify-phase2.py' }
+    $verifier = if ($Phase -eq 1) { 'tests.verify' } else { 'tests.verify_uci' }
     $verifyArgs = if ($Phase -eq 3) { @('--phase', '3') } else { @() }
-    & $Python -B (Join-Path $PSScriptRoot $verifier) $binary @verifyArgs
+    & $Python -B -m $verifier $binary @verifyArgs
     if ($LASTEXITCODE -ne 0) { throw "Phase $Phase verification failed." }
     "Native binary: $binary"
 } finally {
